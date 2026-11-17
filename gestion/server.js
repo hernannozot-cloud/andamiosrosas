@@ -659,25 +659,26 @@ function importarVentasIniciales() {
   } catch (e) { console.error('No se pudieron importar las ventas (no se guardó nada):', e.message); }
 }
 
-function resumen() {
+// suc: 'Toluca' o 'Ensenada' para ver solo esa sucursal; null = las dos juntas.
+function resumen(suc = null) {
   expirarCotizaciones();
-  const rentas = todasRentas().filter(r => r.estado !== 'cancelada');
+  const rentas = todasRentas().filter(r => r.estado !== 'cancelada' && (!suc || r.sucursal === suc));
   const activas = rentas.filter(r => r.estado === 'activa');
   const mes = hoy().slice(0, 7);
   return {
-    hoy: hoy(),
+    hoy: hoy(), sucursal: suc,
     activas: activas.length,
     vencidas: activas.filter(r => r.vencida).length,
     apartadas: rentas.filter(r => r.estado === 'apartada').length,
-    cotizacionesPendientes: get("SELECT COUNT(*) c FROM cotizaciones WHERE estatus = 'Pendiente'").c,
+    cotizacionesPendientes: get("SELECT COUNT(*) c FROM cotizaciones WHERE estatus = 'Pendiente' AND (? IS NULL OR sucursal = ?)", suc, suc).c,
     ventasTotal: rentas.reduce((s, r) => s + r.venta_ar, 0), // ventas de Andamios Rosas (Ensenada: solo su 60%)
     ventasMes: rentas.filter(r => r.fecha_inicio.slice(0, 7) === mes).reduce((s, r) => s + r.venta_ar, 0),
     porCobrar: rentas.reduce((s, r) => s + Math.max(r.saldo, 0), 0),
-    cobradoMes: get("SELECT COALESCE(SUM(p.monto),0) s FROM pagos p JOIN rentas r ON r.id = p.renta_id WHERE r.estado != 'cancelada' AND substr(p.fecha,1,7) = ?", mes).s,
+    cobradoMes: get("SELECT COALESCE(SUM(p.monto),0) s FROM pagos p JOIN rentas r ON r.id = p.renta_id WHERE r.estado != 'cancelada' AND substr(p.fecha,1,7) = ? AND (? IS NULL OR r.sucursal = ?)", mes, suc, suc).s,
     porRegresar: activas.sort((a, b) => a.fecha_fin.localeCompare(b.fecha_fin)).slice(0, 12),
     proximas: rentas.filter(r => r.estado === 'apartada').sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio)).slice(0, 8),
     conSaldo: rentas.filter(r => r.saldo > 0 && r.estado !== 'apartada').sort((a, b) => b.saldo - a.saldo).slice(0, 8),
-    tipos: tiposResumen(),
+    tipos: tiposResumen(hoy(), 1, suc).filter(t => !suc || t.total > 0),
   };
 }
 
@@ -790,7 +791,7 @@ route('POST', /^\/api\/restaurar$/, (ctx) => {
 }, false, { binario: true });
 route('GET', /^\/api\/me$/, (ctx) => ({ ok: sesionValida(ctx.req) }), true);
 
-route('GET', /^\/api\/resumen$/, () => resumen());
+route('GET', /^\/api\/resumen$/, (ctx) => resumen(sucursalValida(ctx.query.get('sucursal'))));
 route('GET', /^\/api\/tipos$/, (ctx) => {
   const inicio = esFecha(ctx.query.get('inicio')) ? ctx.query.get('inicio') : hoy();
   const dias = Math.max(1, Number(ctx.query.get('dias')) || 1);

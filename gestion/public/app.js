@@ -92,10 +92,12 @@ const enlazarRentas = root => $$('[data-renta]', root).forEach(el => el.onclick 
 const stat = (n, l, cls = '') => `<div class="card stat ${cls}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
 
 // ---------- Resumen ----------
+let sucursalRes = 'todas'; // filtro de sucursal del Resumen ('todas' = Toluca + Ensenada)
 async function vResumen() {
-  const d = await api('GET', '/api/resumen');
+  const d = await api('GET', `/api/resumen${sucursalRes === 'todas' ? '' : `?sucursal=${encodeURIComponent(sucursalRes)}`}`);
   $('#main').innerHTML = `
-    <h2>Resumen <span class="muted">${fecha(d.hoy)}</span></h2>
+    <div class="toolbar"><h2 style="margin:0">Resumen <span class="muted">${fecha(d.hoy)}</span></h2>
+      <select id="sucRes" style="width:auto" title="Sucursal"><option value="todas">Todas las sucursales</option>${SUCURSALES.map(s => `<option value="${s}" ${s === sucursalRes ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
     <div class="grid">
       ${stat(d.activas, 'Rentas activas')}${stat(d.vencidas, 'Vencidas', d.vencidas ? 'bad' : '')}${stat(d.apartadas, 'Apartadas')}
       ${stat(d.cotizacionesPendientes, 'Cotizaciones pendientes')}
@@ -113,7 +115,8 @@ async function vResumen() {
         <div class="money">${t.disponibles}<span class="muted"> / ${t.total}</span></div></div>`).join('')}</div>
     </div>`;
   enlazarRentas($('#main'));
-  act(() => pintarGraficoVentas('#grafVentas'));
+  $('#sucRes').onchange = e => { sucursalRes = e.target.value; refrescar(); };
+  act(() => pintarGraficoVentas('#grafVentas', sucursalRes === 'todas' ? null : sucursalRes));
 }
 
 // ---------- Rentas ----------
