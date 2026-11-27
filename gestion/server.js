@@ -884,7 +884,7 @@ route('PATCH', /^\/api\/clientes\/(\d+)$/, (ctx, id) => {
 });
 
 route('GET', /^\/api\/rentas$/, () => todasRentas());
-route('GET', /^\/api\/rentas\/(\d+)$/, (ctx, id) => rentaPorId(id));
+route('GET', /^\/api\/rentas\/(\d+)$/, (ctx, id) => ({ ...rentaPorId(id), nota_enlace: enlaceNota(id) }));
 route('POST', /^\/api\/rentas$/, (ctx) => rentaPorId(crearRenta(ctx.body)));
 route('PATCH', /^\/api\/rentas\/(\d+)$/, (ctx, id) => {
   const r = get('SELECT * FROM rentas WHERE id = ?', id);
@@ -933,7 +933,20 @@ route('PATCH', /^\/api\/rentas\/(\d+)\/equipo$/, (ctx, id) => {
 });
 // Nota de servicio de una renta (PDF). La primera vez se le asigna su folio NS-#### y la fecha; después se reimprime
 // con el mismo folio y los datos actuales de la renta (equipo entregado, importes y pagos).
-route('GET', /^\/api\/rentas\/(\d+)\/nota-servicio$/, async (ctx, id) => {
+route('GET', /^\/api\/rentas\/(\d+)\/nota-servicio$/, (ctx, id) => pdfNotaServicio(ctx, id));
+// Enlace para mandar la nota por WhatsApp: el cliente abre el PDF sin PIN. Lleva una firma (HMAC con la clave del
+// sistema) que no se puede adivinar, así que solo funciona el enlace exacto de esa renta. Empieza con "k" para que
+// el ruteador no la convierta en número.
+const firmaNota = id => 'k' + crypto.createHmac('sha256', config.secret).update(`nota:${id}`).digest('hex').slice(0, 24);
+const enlaceNota = id => `/api/n/${id}/${firmaNota(id)}`;
+route('GET', /^\/api\/n\/(\d+)\/(k[a-f0-9]{24})$/, (ctx, id, tok) => {
+  const esperado = firmaNota(id);
+  if (String(tok).length !== esperado.length || !crypto.timingSafeEqual(Buffer.from(String(tok)), Buffer.from(esperado))) {
+    throw new HttpError(404, 'Nota no encontrada');
+  }
+  return pdfNotaServicio(ctx, id);
+}, true);
+async function pdfNotaServicio(ctx, id) {
   const r0 = get('SELECT id, estado FROM rentas WHERE id = ?', id);
   if (!r0) throw new HttpError(404, 'Renta no encontrada');
   if (r0.estado === 'cancelada') throw bad('La renta está cancelada');
@@ -956,7 +969,7 @@ route('GET', /^\/api\/rentas\/(\d+)\/nota-servicio$/, async (ctx, id) => {
     console.error('PDF:', e.message);
     return { raw: html.replace('</body>', '<script>onload=()=>print()</script></body>'), headers: { 'Content-Type': 'text/html; charset=utf-8' } };
   }
-});
+}
 route('POST', /^\/api\/rentas\/(\d+)\/entregar$/, (ctx, id) => {
   const r = get('SELECT * FROM rentas WHERE id = ?', id);
   if (!r) throw new HttpError(404, 'Renta no encontrada');

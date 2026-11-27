@@ -161,6 +161,13 @@ async function abrirRenta(id) {
   if (r.saldo > 0) msg += ` Tienes un saldo pendiente de ${mxn(r.saldo)}.`;
   msg += ' ¿Coordinamos? ¡Gracias!';
   const wa = tel ? enlaceWhatsApp(tel.slice(1), msg) : null;
+  // Nota de servicio por WhatsApp: resumen + enlace para que el cliente abra el PDF sin PIN.
+  const enlaceNotaPdf = r.nota_enlace ? `${location.origin}${r.nota_enlace}` : '';
+  const msgNota = [`Hola ${r.cliente_nombre}, te compartimos tu nota de servicio${r.nota_folio ? ` ${r.nota_folio}` : ''} de Andamios Rosas (renta ${r.folio}):`,
+    `• Periodo: ${fecha(r.fecha_inicio)} al ${fecha(r.fecha_fin)} (${r.dias} día${r.dias === 1 ? '' : 's'})`,
+    `• Total: ${mxn(r.total)}`, `• Pagado: ${mxn(r.pagado)}`, `• *Saldo: ${mxn(Math.max(r.saldo, 0))}*`,
+    `Puedes ver y descargar la nota aquí: ${enlaceNotaPdf}`, '¡Gracias por tu preferencia!'].join('\n');
+  const waNota = tel && enlaceNotaPdf ? enlaceWhatsApp(tel.slice(1), msgNota) : null;
   // Tipos de pieza para la sección "Equipo entregado": andamios primero, luego accesorios.
   const tiposEq = r.estado === 'cancelada' ? [] : [...(await act(() => api('GET', '/api/tipos')) || [])]
     .sort((a, b) => (a.categoria === 'andamio' ? 0 : 1) - (b.categoria === 'andamio' ? 0 : 1) || a.tipo.localeCompare(b.tipo));
@@ -215,6 +222,8 @@ async function abrirRenta(id) {
       ${r.estado === 'activa' ? '<button class="btn primary" id="devolver">Registrar devolución</button>' : ''}
       ${r.estado === 'activa' ? '<button class="btn" type="button" id="extender">➕ Extender renta</button>' : ''}
       ${r.estado !== 'cancelada' ? `<a class="btn" id="notaServicio" href="/api/rentas/${r.id}/nota-servicio" target="_blank" rel="noopener">🧾 Nota de servicio${r.nota_folio ? ` ${esc(r.nota_folio)}` : ''}</a>` : ''}
+      ${r.estado !== 'cancelada' && waNota ? `<a class="btn" id="notaWa" href="${waNota}" target="_blank" rel="noopener">📲 Nota por WhatsApp</a>` : ''}
+      ${r.estado !== 'cancelada' && enlaceNotaPdf ? '<button class="btn" type="button" id="copiarNota">Copiar nota</button>' : ''}
       ${wa ? `<a class="btn" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
       <button class="btn" type="button" id="copiarMsgRenta">Copiar mensaje</button>
       ${r.estado === 'apartada' || r.estado === 'activa' ? '<button class="btn danger" id="cancelar">Cancelar renta</button>' : ''}
@@ -231,6 +240,10 @@ async function abrirRenta(id) {
   accion('#cancelar', async () => { if (!confirm('¿Cancelar esta renta? Las piezas quedarán libres. Si viene de una cotización, esta pasará a "No contratada".')) throw new Error('Cancelación abortada'); await api('POST', `/api/rentas/${id}/cancelar`, {}); });
   accion('#liquidar', () => api('POST', `/api/rentas/${id}/pagos`, { monto: r.saldo, tipo: 'pago', nota: 'Liquidación', forma: $('#fPago', dlg).elements.forma.value }));
   $('#copiarMsgRenta', dlg).onclick = () => copiarTexto(msg);
+  const copiarNota = $('#copiarNota', dlg);
+  if (copiarNota) copiarNota.onclick = () => copiarTexto(msgNota);
+  const notaWa = $('#notaWa', dlg); // la primera vez el enlace asigna el folio NS-####: se refresca la ficha para mostrarlo
+  if (notaWa && !r.nota_folio) notaWa.addEventListener('click', () => setTimeout(() => abrirRenta(id), 2500));
   const sucRenta = $('#sucRenta', dlg);
   if (sucRenta) sucRenta.onchange = () => act(async () => { await api('PATCH', `/api/rentas/${id}`, { sucursal: sucRenta.value }); toast(`Renta movida a ${sucRenta.value}`); reabrir(); });
   const chkIva = $('#chkIva', dlg);
