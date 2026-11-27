@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { DatabaseSync } = require('node:sqlite');
-const { htmlCotizacion, generarPdf } = require('./cotizacion-pdf');
+const { htmlCotizacion, htmlNotaServicio, generarPdf } = require('./cotizacion-pdf');
 
 require(path.join(__dirname, '..', 'sitio-web', 'logic.js')); // define globalThis.AR (tarifario)
 const AR = globalThis.AR;
@@ -79,6 +79,11 @@ CREATE TABLE IF NOT EXISTS cotizaciones (
   renta_id INTEGER REFERENCES rentas(id), creada TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS importaciones (nombre TEXT PRIMARY KEY, fecha TEXT NOT NULL);
+-- Notas de servicio: una por renta, con su propio folio consecutivo (NS-0001). El contenido sale de la renta al momento de imprimir.
+CREATE TABLE IF NOT EXISTS notas_servicio (
+  id INTEGER PRIMARY KEY, folio TEXT UNIQUE NOT NULL, renta_id INTEGER NOT NULL UNIQUE REFERENCES rentas(id) ON DELETE CASCADE,
+  fecha TEXT NOT NULL, creada TEXT NOT NULL
+);
 -- Equipo realmente entregado en cada renta (por tipo). Es lo que mide la utilización y el inventario en renta;
 -- las piezas de renta_activos solo sirven para el precio.
 CREATE TABLE IF NOT EXISTS renta_equipo (
@@ -317,7 +322,8 @@ function rentaCompleta(r) {
     equipo: all('SELECT tipo, cantidad FROM renta_equipo WHERE renta_id = ? ORDER BY tipo', r.id),
   };
 }
-const SELECT_RENTA = `SELECT r.*, c.nombre cliente_nombre, c.telefono cliente_telefono
+const SELECT_RENTA = `SELECT r.*, c.nombre cliente_nombre, c.telefono cliente_telefono, c.direccion cliente_direccion,
+    (SELECT n.folio FROM notas_servicio n WHERE n.renta_id = r.id) nota_folio, (SELECT n.fecha FROM notas_servicio n WHERE n.renta_id = r.id) nota_fecha
   FROM rentas r JOIN clientes c ON c.id = r.cliente_id`;
 const rentaPorId = id => {
   const r = get(`${SELECT_RENTA} WHERE r.id = ?`, id);
@@ -924,6 +930,32 @@ route('PATCH', /^\/api\/rentas\/(\d+)\/equipo$/, (ctx, id) => {
     for (const [tipo, c] of limpio) if (c > 0) run('INSERT INTO renta_equipo (renta_id, tipo, cantidad) VALUES (?,?,?)', id, tipo, c);
   });
   return rentaPorId(id);
+});
+// Nota de servicio de una renta (PDF). La primera vez se le asigna su folio NS-#### y la fecha; después se reimprime
+// con el mismo folio y los datos actuales de la renta (equipo entregado, importes y pagos).
+route('GET', /^\/api\/rentas\/(\d+)\/nota-servicio$/, async (ctx, id) => {
+  const r0 = get('SELECT id, estado FROM rentas WHERE id = ?', id);
+  if (!r0) throw new HttpError(404, 'Renta no encontrada');
+  if (r0.estado === 'cancelada') throw bad('La renta está cancelada');
+  if (!get('SELECT 1 x FROM notas_servicio WHERE renta_id = ?', id)) {
+    tx(() => {
+      const n = get("SELECT COALESCE(MAX(CAST(SUBSTR(folio, 4) AS INTEGER)), 0) n FROM notas_servicio").n + 1;
+      run('INSERT INTO notas_servicio (folio, renta_id, fecha, creada) VALUES (?,?,?,?)', `NS-${String(n).padStart(4, '0')}`, id, hoy(), new Date().toISOString());
+    });
+  }
+  const r = rentaPorId(id);
+  const html = htmlNotaServicio(r);
+  const nombre = `${r.nota_folio} ${r.cliente_nombre} ANDAMIOS ROSAS`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
+  const ascii = nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7E]/g, '');
+  const disp = ctx.query.get('descargar') ? 'attachment' : 'inline';
+  try {
+    const pdf = await generarPdf(html);
+    return { raw: pdf, headers: { 'Content-Type': 'application/pdf',
+      'Content-Disposition': `${disp}; filename="${ascii}.pdf"; filename*=UTF-8''${encodeURIComponent(nombre)}.pdf` } };
+  } catch (e) { // sin navegador disponible: se entrega la versión imprimible
+    console.error('PDF:', e.message);
+    return { raw: html.replace('</body>', '<script>onload=()=>print()</script></body>'), headers: { 'Content-Type': 'text/html; charset=utf-8' } };
+  }
 });
 route('POST', /^\/api\/rentas\/(\d+)\/entregar$/, (ctx, id) => {
   const r = get('SELECT * FROM rentas WHERE id = ?', id);

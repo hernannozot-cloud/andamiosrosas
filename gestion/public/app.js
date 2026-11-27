@@ -214,11 +214,15 @@ async function abrirRenta(id) {
       ${r.estado === 'apartada' ? '<button class="btn primary" id="entregar">Marcar entregada</button>' : ''}
       ${r.estado === 'activa' ? '<button class="btn primary" id="devolver">Registrar devolución</button>' : ''}
       ${r.estado === 'activa' ? '<button class="btn" type="button" id="extender">➕ Extender renta</button>' : ''}
+      ${r.estado !== 'cancelada' ? `<a class="btn" id="notaServicio" href="/api/rentas/${r.id}/nota-servicio" target="_blank" rel="noopener">🧾 Nota de servicio${r.nota_folio ? ` ${esc(r.nota_folio)}` : ''}</a>` : ''}
       ${wa ? `<a class="btn" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
       <button class="btn" type="button" id="copiarMsgRenta">Copiar mensaje</button>
       ${r.estado === 'apartada' || r.estado === 'activa' ? '<button class="btn danger" id="cancelar">Cancelar renta</button>' : ''}
     </div>`);
   const reabrir = () => { abrirRenta(id); refrescar(); };
+  // La primera vez se asigna el folio NS-####: al volver de la pestaña del PDF se refresca la ficha para mostrarlo.
+  const nota = $('#notaServicio', dlg);
+  if (nota && !r.nota_folio) nota.addEventListener('click', () => setTimeout(() => abrirRenta(id), 2500));
   const accion = (sel, fn) => { const el = $(sel, dlg); if (el) el.onclick = () => act(async () => { await fn(); reabrir(); }); };
   accion('#entregar', () => api('POST', `/api/rentas/${id}/entregar`, {}));
   accion('#devolver', () => api('POST', `/api/rentas/${id}/devolver`, {}));

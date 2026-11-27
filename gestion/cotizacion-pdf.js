@@ -44,22 +44,8 @@ const comoSeCotiza = i => {
     : { nombre: i.tipo, cantidad: i.cantidad, precio: i.precio_dia }; // si no completa un juego, se deja en piezas
 };
 
-function htmlCotizacion(c) {
-  const unico = c.items.length === 1;
-  const filas = c.items.map((i, k) => {
-    const sub = unico ? c.subtotal : i.cantidad * i.precio_dia * c.dias; // un solo renglón: cuadra al centavo con el total guardado
-    const m = comoSeCotiza(i);
-    return `<tr class="${k % 2 ? 'alt' : ''}"><td class="desc">${esc(m.nombre)}</td><td>${m.cantidad}</td><td>${money(m.precio)}</td><td>${c.dias}</td><td class="r">${money(sub)}</td></tr>`;
-  });
-  filas.push(`<tr class="${c.items.length % 2 ? 'alt' : ''}"><td class="desc">Traslado, montaje, desmontaje y recolección</td><td>1</td><td>${c.logistico ? '—' : money(0)}</td><td>${c.logistico ? '—' : c.dias}</td><td class="r">${money(c.logistico)}</td></tr>`);
-  const relleno = Math.max(0, 8 - filas.length);
-  for (let k = 0; k < relleno; k++) filas.push(`<tr class="${(filas.length) % 2 ? 'alt' : ''} vacia"><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>`);
-  const traslado = c.fecha_traslado ? `<div>Fecha de traslado: <b>${esc(fechaLarga(c.fecha_traslado))}</b></div>` : '';
-  const recoleccion = c.fecha_recoleccion ? `<div>Fecha de recolección: <b>${esc(fechaLarga(c.fecha_recoleccion))}</b></div>` : '';
-  const sucursal = c.sucursal || 'Toluca';
-  const whatsapp = WHATSAPP[sucursal] || WHATSAPP.Toluca;
-  return `<!DOCTYPE html><html lang="es-MX"><head><meta charset="UTF-8"><title>${esc(c.folio)} ${esc(c.nombre)}</title>
-<style>
+// Estilo común de los documentos (cotización y nota de servicio): logo, tabla gris y total en banda rosa.
+const CSS_DOC = `
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -88,7 +74,25 @@ table.t { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .tot tr.final td { background: #ef1e78; color: #111; font-weight: 800; font-size: 11pt; padding: 5px 8px; }
 .extra { padding: 16px 14px 10px; font-size: 9pt; color: #333; line-height: 1.5; }
 .pie { margin-top: 8mm; text-align: center; color: #666; font-size: 8.5pt; }
-</style></head><body><div class="page"><div class="box">
+.sub { margin: 14px 10px 0; font-size: 10pt; font-weight: 700; color: #ef1e78; text-transform: uppercase; }
+`;
+
+function htmlCotizacion(c) {
+  const unico = c.items.length === 1;
+  const filas = c.items.map((i, k) => {
+    const sub = unico ? c.subtotal : i.cantidad * i.precio_dia * c.dias; // un solo renglón: cuadra al centavo con el total guardado
+    const m = comoSeCotiza(i);
+    return `<tr class="${k % 2 ? 'alt' : ''}"><td class="desc">${esc(m.nombre)}</td><td>${m.cantidad}</td><td>${money(m.precio)}</td><td>${c.dias}</td><td class="r">${money(sub)}</td></tr>`;
+  });
+  filas.push(`<tr class="${c.items.length % 2 ? 'alt' : ''}"><td class="desc">Traslado, montaje, desmontaje y recolección</td><td>1</td><td>${c.logistico ? '—' : money(0)}</td><td>${c.logistico ? '—' : c.dias}</td><td class="r">${money(c.logistico)}</td></tr>`);
+  const relleno = Math.max(0, 8 - filas.length);
+  for (let k = 0; k < relleno; k++) filas.push(`<tr class="${(filas.length) % 2 ? 'alt' : ''} vacia"><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>`);
+  const traslado = c.fecha_traslado ? `<div>Fecha de traslado: <b>${esc(fechaLarga(c.fecha_traslado))}</b></div>` : '';
+  const recoleccion = c.fecha_recoleccion ? `<div>Fecha de recolección: <b>${esc(fechaLarga(c.fecha_recoleccion))}</b></div>` : '';
+  const sucursal = c.sucursal || 'Toluca';
+  const whatsapp = WHATSAPP[sucursal] || WHATSAPP.Toluca;
+  return `<!DOCTYPE html><html lang="es-MX"><head><meta charset="UTF-8"><title>${esc(c.folio)} ${esc(c.nombre)}</title>
+<style>${CSS_DOC}</style></head><body><div class="page"><div class="box">
   <div class="head">${logoDataUri() ? `<img src="${logoDataUri()}" alt="Andamios Rosas">` : '<b>ANDAMIOS ROSAS</b>'}<div class="titulo">COTIZACIÓN</div></div>
   <div class="info">
     <div class="l"><span class="lbl">COTIZACIÓN PARA:</span><span>${esc(c.nombre)}</span></div>
@@ -105,6 +109,55 @@ table.t { width: 100%; border-collapse: collapse; margin-top: 8px; }
     <tr class="final"><td>TOTAL:</td><td>${money(c.total)}</td></tr>
   </table>
   <div class="extra">${traslado}${recoleccion}${c.notas ? `<div>Observaciones: ${esc(c.notas)}</div>` : ''}</div>
+</div><div class="pie">Andamios Rosas ${esc(sucursal)} · WhatsApp ${esc(whatsapp)} · andamiosrosas.com</div></div></body></html>`;
+}
+
+// Nota de servicio de una renta (r = renta completa del servidor, con nota_folio y nota_fecha):
+// datos del cliente y la renta, equipo entregado, importes (piezas, cargo adicional, IVA, total) y pagos con el saldo.
+const FORMA = { efectivo: 'Efectivo', transferencia: 'Transferencia' };
+function htmlNotaServicio(r) {
+  const sucursal = r.sucursal || 'Toluca';
+  const whatsapp = WHATSAPP[sucursal] || WHATSAPP.Toluca;
+  const equipo = (r.equipo || []).filter(e => e.cantidad > 0);
+  const filasEq = equipo.map((e, k) => `<tr class="${k % 2 ? 'alt' : ''}"><td class="desc">${esc(e.tipo)}</td><td>${e.cantidad}</td></tr>`).join('')
+    || '<tr><td class="desc" colspan="2">Sin equipo entregado registrado</td></tr>';
+  const filasImp = (r.grupos || []).map((g, k) => {
+    const m = comoSeCotiza({ tipo: g.tipo, cantidad: g.cantidad, precio_dia: g.precio_dia });
+    return `<tr class="${k % 2 ? 'alt' : ''}"><td class="desc">${esc(m.nombre)}</td><td>${m.cantidad}</td><td>${money(m.precio)}</td><td>${r.dias}</td><td class="r">${money(g.cantidad * g.precio_dia * r.dias)}</td></tr>`;
+  });
+  if (r.extra) filasImp.push(`<tr class="${filasImp.length % 2 ? 'alt' : ''}"><td class="desc">${esc(r.extra_concepto || 'Cargo adicional')}</td><td>1</td><td>—</td><td>—</td><td class="r">${money(r.extra)}</td></tr>`);
+  const pagos = (r.pagos || []).map((p, k) => `<tr class="${k % 2 ? 'alt' : ''}"><td>${esc(fechaLarga(p.fecha))}</td><td>${esc(p.tipo === 'anticipo' ? 'Anticipo' : 'Pago')}</td>
+    <td>${esc(FORMA[p.forma] || p.nota || '—')}</td><td class="r">${money(p.monto)}</td></tr>`).join('')
+    || '<tr><td colspan="4">Sin pagos registrados</td></tr>';
+  return `<!DOCTYPE html><html lang="es-MX"><head><meta charset="UTF-8"><title>${esc(r.nota_folio)} ${esc(r.cliente_nombre)}</title>
+<style>${CSS_DOC} .page { height: auto; min-height: 296mm; } .box { min-height: 0; } .tot { margin-top: 8px; }</style></head><body><div class="page"><div class="box">
+  <div class="head">${logoDataUri() ? `<img src="${logoDataUri()}" alt="Andamios Rosas">` : '<b>ANDAMIOS ROSAS</b>'}<div class="titulo">NOTA DE SERVICIO</div></div>
+  <div class="info">
+    <div class="l"><span class="lbl">CLIENTE:</span><span>${esc(r.cliente_nombre)}</span></div>
+    <div class="r"><span class="lbl2">Número:</span><span style="min-width:70px;text-align:center">${esc(r.nota_folio)}</span></div>
+    <div class="l"><span class="lbl">TELÉFONO:</span><span>${esc(r.cliente_telefono || '')}</span></div>
+    <div class="r"><span class="lbl2">Fecha:</span><span style="min-width:70px;text-align:center;font-size:8pt">${esc(fechaLarga(r.nota_fecha))}</span></div>
+    <div class="l"><span class="lbl">DIRECCIÓN:</span><span>${esc(r.direccion || r.cliente_direccion || '')}</span></div>
+    <div class="r"><span class="lbl2">Renta:</span><span style="min-width:70px;text-align:center">${esc(r.folio)}</span></div>
+    <div class="l"><span class="lbl">PERIODO:</span><span>Del ${esc(fechaLarga(r.fecha_inicio))} al ${esc(fechaLarga(r.fecha_fin))} (${r.dias} día${r.dias === 1 ? '' : 's'})</span></div>
+    <div class="r"><span class="lbl2">Sucursal:</span><span style="min-width:70px;text-align:center">${esc(sucursal)}</span></div>
+  </div>
+  <div class="sub">Equipo entregado</div>
+  <table class="t"><thead><tr><th class="d" style="width:70%">Descripción</th><th>Cantidad</th></tr></thead><tbody>${filasEq}</tbody></table>
+  <div class="sub">Importes</div>
+  <table class="t"><thead><tr><th class="d">Concepto</th><th>Cantidad</th><th>Precio por día</th><th>Días</th><th class="r">Sub-total</th></tr></thead><tbody>${filasImp.join('')}</tbody></table>
+  <table class="tot">
+    <tr><td>SUB-TOTAL:</td><td>${money(r.subtotal + r.extra)}</td></tr>
+    <tr><td>IVA${r.iva_pct ? ` (${r.iva_pct}%)` : ''}:</td><td>${money(r.iva)}</td></tr>
+    <tr class="final"><td>TOTAL:</td><td>${money(r.total)}</td></tr>
+  </table>
+  <div class="sub">Pagos</div>
+  <table class="t"><thead><tr><th>Fecha</th><th>Tipo</th><th>Forma de pago</th><th class="r">Monto</th></tr></thead><tbody>${pagos}</tbody></table>
+  <table class="tot">
+    <tr><td>PAGADO:</td><td>${money(r.pagado)}</td></tr>
+    <tr class="final"><td>SALDO:</td><td>${money(Math.max(r.saldo, 0))}</td></tr>
+  </table>
+  <div class="extra">${r.notas ? `<div>Observaciones: ${esc(r.notas)}</div>` : ''}</div>
 </div><div class="pie">Andamios Rosas ${esc(sucursal)} · WhatsApp ${esc(whatsapp)} · andamiosrosas.com</div></div></body></html>`;
 }
 
@@ -153,4 +206,4 @@ function generarPdf(html) {
   return job;
 }
 
-module.exports = { htmlCotizacion, generarPdf };
+module.exports = { htmlCotizacion, htmlNotaServicio, generarPdf };
