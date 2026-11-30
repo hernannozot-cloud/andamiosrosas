@@ -18,7 +18,11 @@ const badgeCot = c => {
   const n = c.restantes;
   return `<span class="badge ${n <= 3 ? 'bad' : 'warn'}">Pendiente · vence ${n <= 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} d`}</span>`;
 };
-const piezasCot = c => c.items.map(i => { const m = mostrarItem(i); return `${m.cantidad} ${esc(m.nombre)}`; }).join(' · ') || 'Sin piezas';
+const piezasCot = c => [...c.items.map(i => { const m = mostrarItem(i); return `${m.cantidad} ${esc(m.nombre)}`; }), ...(c.conceptos || []).map(x => esc(x.concepto))].join(' · ') || 'Sin piezas';
+// Renglón de concepto adicional del formulario: texto libre + precio total del trabajo (sin IVA).
+const filaConcepto = (x = {}) => `<div class="pick concepto" style="align-items:end"><div class="grow"><label style="margin:0">Concepto</label><input class="cc" maxlength="300" placeholder="Ej. Instalar lámparas, cambiar focos…" value="${esc(x.concepto || '')}"></div>
+  <div style="width:120px"><label style="margin:0">Precio ($)</label><input class="cp" type="number" step="0.01" min="0" style="width:100%" value="${x.precio ?? ''}"></div>
+  <button class="btn small danger quitar" type="button" title="Quitar concepto">✕</button></div>`;
 // Sucursal (Toluca o Ensenada). En el formulario se propone la última que se usó en este aparato.
 const SUCURSALES = ['Toluca', 'Ensenada'];
 const badgeSuc = s => `<span class="badge" style="background:${s === 'Ensenada' ? '#e0f2fe;color:#075985' : '#fde7f1;color:#9d1250'}">${esc(s || 'Toluca')}</span>`;
@@ -54,7 +58,7 @@ async function vCotizaciones() {
     const s = k => lista.reduce((t, c) => t + (Number(c[k]) || 0), 0);
     const sumaCot = lista.length ? `<div class="row" style="cursor:default;background:#fdf1f6;border-top:2px solid var(--pink);margin-top:4px">
       <div class="grow"><div class="t">SUMA · ${lista.length} cotizaci${lista.length === 1 ? 'ón' : 'ones'}</div>
-        <div class="s">Renta ${mxn(s('subtotal'))} · Logística ${mxn(s('logistico'))} · IVA ${mxn(s('iva'))}</div></div>
+        <div class="s">Renta ${mxn(s('subtotal'))} · Logística ${mxn(s('logistico'))}${s('servicios') ? ` · Conceptos adicionales ${mxn(s('servicios'))}` : ''} · IVA ${mxn(s('iva'))}</div></div>
       <div style="text-align:right"><div class="muted" style="font-size:.8rem">Total</div><div class="money" style="font-size:1.15rem"><b>${mxn(s('total'))}</b></div></div></div>` : '';
     $('#listaCot').innerHTML = lista.length ? lista.map(rowCot).join('') + sumaCot : '<p class="muted">No hay cotizaciones en esta vista.</p>';
     $$('[data-cot]', $('#listaCot')).forEach(el => el.onclick = () => abrirCotizacion(Number(el.dataset.cot)));
@@ -70,7 +74,8 @@ async function vCotizaciones() {
 function msgCotizacion(c) {
   const l = [`Hola ${c.nombre}, te comparto tu cotización ${c.folio} de Andamios Rosas:`];
   c.items.forEach(i => { const m = mostrarItem(i); l.push(`• ${m.cantidad} ${m.nombre} × ${c.dias} día${c.dias > 1 ? 's' : ''} (${mxn(m.precio)} por día c/u)`); });
-  l.push(`• Renta: ${mxn(c.subtotal)}`);
+  if (c.subtotal || !(c.conceptos || []).length) l.push(`• Renta: ${mxn(c.subtotal)}`);
+  (c.conceptos || []).forEach(x => l.push(`• ${x.concepto}: ${mxn(x.precio)}`));
   if (c.logistico) l.push(`• Traslado, montaje, desmontaje y recolección: ${mxn(c.logistico)}`);
   if (c.iva) l.push(`• IVA (${c.iva_pct}%): ${mxn(c.iva)}`);
   l.push(`• *Total: ${mxn(c.total)}*`, '¿Te la confirmo?');
@@ -92,6 +97,7 @@ async function abrirCotizacion(id) {
       ${c.items.map(i => { const m = mostrarItem(i); return `<tr><td>${esc(m.nombre)}</td><td class="r">${m.cantidad}</td><td class="r">${mxn(m.precio)}</td></tr>`; }).join('')}</table>
     <table style="margin-top:10px">
       <tr><td>Renta (${c.dias} d)</td><td class="r money">${mxn(c.subtotal)}</td></tr>
+      ${(c.conceptos || []).map(x => `<tr><td>${esc(x.concepto)}</td><td class="r money">${mxn(x.precio)}</td></tr>`).join('')}
       <tr><td>Traslado, montaje, desmontaje y recolección</td><td class="r money">${mxn(c.logistico)}</td></tr>
       ${c.renta_id ? `<tr><td>IVA (${c.iva_pct}%)</td><td class="r money">${mxn(c.iva)}</td></tr>`
         : `<tr><td><label style="display:flex;gap:8px;align-items:center;margin:0;color:inherit;font-size:inherit;font-weight:400"><input type="checkbox" id="chkIvaCot" class="chk" ${c.iva_pct > 0 ? 'checked' : ''}> Con IVA (16%) <span class="muted">· quítalo si paga en efectivo sin IVA</span></label></td><td class="r money">${mxn(c.iva)}</td></tr>`}
@@ -184,6 +190,10 @@ async function formularioCotizacion(c) {
         <div class="grow"><div class="t">${esc(nombreCot(t.tipo))}</div></div>
         <div><label style="margin:0">Cant.</label><input class="q" type="number" min="0" value="${juegosIniciales(t)}"></div>
         <div><label style="margin:0">$/día</label><input class="p" type="number" step="0.01" min="0" value="${precioInicial(t)}"></div></div>`).join('')}</div>
+      <h3>Conceptos adicionales</h3>
+      <p class="muted" style="margin:0 0 6px">Trabajos aparte de la renta (instalar lámparas, cambiar focos, luces de Navidad…). El precio es el total del trabajo, sin IVA: no se multiplica por los días.</p>
+      <div id="conceptosCot">${(c?.conceptos?.length ? c.conceptos : [{}]).map(filaConcepto).join('')}</div>
+      <button class="btn small" type="button" id="masConcepto" style="margin:6px 0 10px">+ Agregar otro concepto</button>
       <div class="f2"><div><label>Traslado, montaje, desmontaje y recolección ($)</label><input name="logistico" type="number" step="0.01" min="0" value="${c?.logistico ?? 0}"></div>
         <div><label>Estatus</label>${c ? `<div style="margin-top:6px">${badgeCot(c)}</div><div class="muted" style="margin-top:4px">Editar no cambia el estatus ni la vigencia.</div>`
           : `<div class="badge warn" style="margin-top:6px">Pendiente</div><div class="muted" style="margin-top:4px">Pasa sola a "No contratada" a los 15 días.</div>`}</div></div>
@@ -208,9 +218,10 @@ async function formularioCotizacion(c) {
       sub += q * (inp.value !== '' ? Number(inp.value) : auto) * dias;
     }
     const log = Number(val('logistico')) || 0;
-    const iva = form.elements.iva.checked ? Math.round((sub + log) * 16) / 100 : 0;
-    $('#totalPrev').textContent = mxn(sub + log + iva);
-    $('#totalDet').textContent = `${mxn(sub)} de renta${log ? ` + ${mxn(log)} de logística` : ''}${iva ? ` + ${mxn(iva)} de IVA` : ''}`;
+    const ser = $$('.concepto .cp', form).reduce((s, i) => s + (Number(i.value) || 0), 0);
+    const iva = form.elements.iva.checked ? Math.round((sub + log + ser) * 16) / 100 : 0;
+    $('#totalPrev').textContent = mxn(sub + log + ser + iva);
+    $('#totalDet').textContent = `${mxn(sub)} de renta${ser ? ` + ${mxn(ser)} de conceptos adicionales` : ''}${log ? ` + ${mxn(log)} de logística` : ''}${iva ? ` + ${mxn(iva)} de IVA` : ''}`;
   }
   const sincronizarRecoleccion = () => {
     if (recolAuto && val('fecha_traslado')) form.elements.fecha_recoleccion.value = sumaDias(val('fecha_traslado'), Math.max(1, parseInt(val('dias'), 10) || 1));
@@ -224,6 +235,12 @@ async function formularioCotizacion(c) {
   form.elements.dias.oninput = () => { sincronizarRecoleccion(); recalc(); };
   [...$$('#tiposCot input', form), form.elements.logistico].forEach(i => i.oninput = recalc);
   form.elements.iva.onchange = recalc;
+  const enlazarConceptos = () => {
+    $$('.concepto .cp', form).forEach(i => { i.oninput = recalc; });
+    $$('.concepto .quitar', form).forEach(b => { b.onclick = () => { b.closest('.concepto').remove(); recalc(); }; });
+  };
+  $('#masConcepto', form).onclick = () => { $('#conceptosCot', form).insertAdjacentHTML('beforeend', filaConcepto()); enlazarConceptos(); $$('.concepto .cc', form).at(-1).focus(); };
+  enlazarConceptos();
   recalc();
 
   form.onsubmit = async e => {
@@ -238,6 +255,7 @@ async function formularioCotizacion(c) {
       sucursal: val('sucursal'), cliente_id: val('cliente_id') || null, nombre: val('nombre'), telefono: val('telefono'), fecha: val('fecha'), dias: Number(val('dias')),
       fecha_traslado: val('fecha_traslado') || null, fecha_recoleccion: val('fecha_recoleccion') || null, direccion: val('direccion'),
       logistico: val('logistico'), notas: val('notas'), iva_pct: form.elements.iva.checked ? 16 : 0, items,
+      conceptos: $$('.concepto', form).map(el => ({ concepto: $('.cc', el).value, precio: $('.cp', el).value })),
     };
     try {
       if (c) { // edición: se conserva el folio, el estatus y la vigencia

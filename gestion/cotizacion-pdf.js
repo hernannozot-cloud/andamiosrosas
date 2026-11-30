@@ -84,7 +84,9 @@ function htmlCotizacion(c) {
     const m = comoSeCotiza(i);
     return `<tr class="${k % 2 ? 'alt' : ''}"><td class="desc">${esc(m.nombre)}</td><td>${m.cantidad}</td><td>${money(m.precio)}</td><td>${c.dias}</td><td class="r">${money(sub)}</td></tr>`;
   });
-  filas.push(`<tr class="${c.items.length % 2 ? 'alt' : ''}"><td class="desc">Traslado, montaje, desmontaje y recolección</td><td>1</td><td>${c.logistico ? '—' : money(0)}</td><td>${c.logistico ? '—' : c.dias}</td><td class="r">${money(c.logistico)}</td></tr>`);
+  const conceptos = c.conceptos || [], servicios = c.servicios || 0;
+  for (const x of conceptos) filas.push(`<tr class="${filas.length % 2 ? 'alt' : ''}"><td class="desc">${esc(x.concepto)}</td><td>1</td><td>—</td><td>—</td><td class="r">${money(x.precio)}</td></tr>`);
+  filas.push(`<tr class="${filas.length % 2 ? 'alt' : ''}"><td class="desc">Traslado, montaje, desmontaje y recolección</td><td>1</td><td>${c.logistico ? '—' : money(0)}</td><td>${c.logistico ? '—' : c.dias}</td><td class="r">${money(c.logistico)}</td></tr>`);
   const relleno = Math.max(0, 8 - filas.length);
   for (let k = 0; k < relleno; k++) filas.push(`<tr class="${(filas.length) % 2 ? 'alt' : ''} vacia"><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>`);
   const traslado = c.fecha_traslado ? `<div>Fecha de traslado: <b>${esc(fechaLarga(c.fecha_traslado))}</b></div>` : '';
@@ -104,7 +106,7 @@ function htmlCotizacion(c) {
   </div>
   <table class="t"><thead><tr><th class="d">Descripción</th><th>Cantidad</th><th>Precio por día</th><th>Días</th><th class="r">Sub-total</th></tr></thead><tbody>${filas.join('')}</tbody></table>
   <table class="tot">
-    <tr><td>SUB-TOTAL:</td><td>${money(c.subtotal + c.logistico)}</td></tr>
+    <tr><td>SUB-TOTAL:</td><td>${money(c.subtotal + c.logistico + servicios)}</td></tr>
     <tr><td>IVA${c.iva_pct ? ` (${c.iva_pct}%)` : ''}:</td><td>${money(c.iva)}</td></tr>
     <tr class="final"><td>TOTAL:</td><td>${money(c.total)}</td></tr>
   </table>
@@ -125,6 +127,7 @@ function htmlNotaServicio(r) {
     const m = comoSeCotiza({ tipo: g.tipo, cantidad: g.cantidad, precio_dia: g.precio_dia });
     return `<tr class="${k % 2 ? 'alt' : ''}"><td class="desc">${esc(m.nombre)}</td><td>${m.cantidad}</td><td>${money(m.precio)}</td><td>${r.dias}</td><td class="r">${money(g.cantidad * g.precio_dia * r.dias)}</td></tr>`;
   });
+  for (const x of r.conceptos || []) filasImp.push(`<tr class="${filasImp.length % 2 ? 'alt' : ''}"><td class="desc">${esc(x.concepto)}</td><td>1</td><td>—</td><td>—</td><td class="r">${money(x.precio)}</td></tr>`);
   if (r.extra) filasImp.push(`<tr class="${filasImp.length % 2 ? 'alt' : ''}"><td class="desc">${esc(r.extra_concepto || 'Cargo adicional')}</td><td>1</td><td>—</td><td>—</td><td class="r">${money(r.extra)}</td></tr>`);
   const pagos = (r.pagos || []).map((p, k) => `<tr class="${k % 2 ? 'alt' : ''}"><td>${esc(fechaLarga(p.fecha))}</td><td>${esc(p.tipo === 'anticipo' ? 'Anticipo' : 'Pago')}</td>
     <td>${esc(FORMA[p.forma] || p.nota || '—')}</td><td class="r">${money(p.monto)}</td></tr>`).join('')
@@ -147,7 +150,7 @@ function htmlNotaServicio(r) {
   <div class="sub">Importes</div>
   <table class="t"><thead><tr><th class="d">Concepto</th><th>Cantidad</th><th>Precio por día</th><th>Días</th><th class="r">Sub-total</th></tr></thead><tbody>${filasImp.join('')}</tbody></table>
   <table class="tot">
-    <tr><td>SUB-TOTAL:</td><td>${money(r.subtotal + r.extra)}</td></tr>
+    <tr><td>SUB-TOTAL:</td><td>${money(r.subtotal + r.extra + (r.servicios || 0))}</td></tr>
     <tr><td>IVA${r.iva_pct ? ` (${r.iva_pct}%)` : ''}:</td><td>${money(r.iva)}</td></tr>
     <tr class="final"><td>TOTAL:</td><td>${money(r.total)}</td></tr>
   </table>

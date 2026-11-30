@@ -82,7 +82,7 @@ function badgeRenta(r) {
   if (r.restantes === 1) return '<span class="badge warn">Vence mañana</span>';
   return `<span class="badge ok">Faltan ${r.restantes} d</span>`;
 }
-const piezasTxt = r => r.grupos.map(g => `${g.cantidad} ${esc(g.tipo)}`).join(' · ');
+const piezasTxt = r => [...r.grupos.map(g => `${g.cantidad} ${esc(g.tipo)}`), ...(r.conceptos || []).map(x => esc(x.concepto))].join(' · ');
 function rowRenta(r) {
   return `<div class="row" data-renta="${r.id}"><div class="grow"><div class="t">${esc(r.cliente_nombre)} <span class="muted">${esc(r.folio)}</span> ${badgeSuc(r.sucursal)}</div>
     <div class="s">${piezasTxt(r)}</div></div><div style="text-align:right">${badgeRenta(r)}${r.facturada ? ' <span class="badge info">Factura</span>' : ''}
@@ -179,6 +179,7 @@ async function abrirRenta(id) {
       ${r.grupos.map(g => `<tr><td>${esc(g.tipo)}<div class="muted">${esc(g.codigos.join(', '))}</div></td><td class="r">${g.cantidad}</td><td class="r">${mxn(g.precio_dia)}</td></tr>`).join('')}</table>
     <table style="margin-top:10px">
       <tr><td>Subtotal (${r.dias} d)</td><td class="r money">${mxn(r.subtotal)}</td></tr>
+      ${(r.conceptos || []).map(x => `<tr><td>${esc(x.concepto)}</td><td class="r money">${mxn(x.precio)}</td></tr>`).join('')}
       <tr><td>Cargo adicional${r.extra_concepto ? ` <span class="muted">(${esc(r.extra_concepto)})</span>` : ''}</td><td class="r money">${mxn(r.extra)}</td></tr>
       ${r.estado === 'cancelada' ? (r.iva ? `<tr><td>IVA (${r.iva_pct}%)</td><td class="r money">${mxn(r.iva)}</td></tr>` : '')
         : `<tr><td><label style="display:flex;gap:8px;align-items:center;margin:0;color:inherit;font-size:inherit;font-weight:400"><input type="checkbox" id="chkIva" class="chk" ${r.iva_pct > 0 ? 'checked' : ''}> Con IVA (16%) <span class="muted">· quítalo si paga en efectivo sin IVA</span></label></td><td class="r money">${mxn(r.iva)}</td></tr>`}
@@ -304,8 +305,8 @@ function extenderRenta(r) {
     if (m === 'manual') pAnd = Number(val('precio_andamio_dia')) || 0;
     const otros = r.grupos.filter(g => g.categoria !== 'andamio').reduce((s, g) => s + g.cantidad * g.precio_dia, 0);
     const sub = (nAnd * pAnd + otros) * nuevos;
-    const iva = Math.round((sub + r.extra) * (r.iva_pct || 0)) / 100;
-    const total = sub + r.extra + iva;
+    const iva = Math.round((sub + r.extra + (r.servicios || 0)) * (r.iva_pct || 0)) / 100;
+    const total = sub + r.extra + (r.servicios || 0) + iva;
     $('#extFin').textContent = `Nueva fecha de fin: ${fecha(sumaDiasF(r.fecha_inicio, nuevos))} (${nuevos} días en total)`;
     $('#extTotal').textContent = mxn(total);
     $('#extDet').textContent = `${total >= r.total ? '+' : ''}${mxn(total - r.total)} sobre lo actual · saldo después: ${mxn(total - r.pagado)}`;

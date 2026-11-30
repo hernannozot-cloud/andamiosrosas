@@ -134,6 +134,26 @@ if (!db.prepare("SELECT 1 FROM importaciones WHERE nombre = 'ensenada_inicial'")
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 }
+// Migración: conceptos adicionales (trabajos como instalar lámparas o cambiar focos) en cotizaciones y rentas.
+// Se guardan como JSON: [{ concepto, precio }], con el precio total del trabajo sin IVA (no se multiplica por días).
+for (const tabla of ['cotizaciones', 'rentas']) {
+  if (!db.prepare(`PRAGMA table_info(${tabla})`).all().some(c => c.name === 'conceptos')) db.exec(`ALTER TABLE ${tabla} ADD COLUMN conceptos TEXT`);
+}
+const leerConceptos = t => { try { const l = JSON.parse(t || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
+const sumaConceptos = l => Math.round(l.reduce((s, x) => s + x.precio, 0) * 100) / 100;
+function validarConceptos(lista) {
+  if (!Array.isArray(lista)) throw bad('Conceptos inválidos');
+  if (lista.length > 30) throw bad('Máximo 30 conceptos adicionales');
+  return lista.map(x => ({ concepto: String(x?.concepto ?? '').trim(), precio: String(x?.precio ?? '').trim() }))
+    .filter(x => x.concepto || x.precio)
+    .map(x => {
+      if (!x.concepto) throw bad('Escribe la descripción del concepto adicional');
+      if (x.concepto.length > 300) throw bad('La descripción del concepto es muy larga (máximo 300 letras)');
+      const precio = Number(x.precio);
+      if (x.precio === '' || !Number.isFinite(precio) || precio < 0) throw bad(`Escribe el precio de "${x.concepto}"`);
+      return { concepto: x.concepto, precio: Math.round(precio * 100) / 100 };
+    });
+}
 const sucursalValida = s => { if (s && !SUCURSALES.includes(String(s))) throw bad('Sucursal inválida'); return s ? String(s) : null; };
 if (!db.prepare('PRAGMA table_info(rentas)').all().some(c => c.name === 'iva_pct')) {
   db.exec('ALTER TABLE rentas ADD COLUMN iva_pct REAL NOT NULL DEFAULT 0');
@@ -292,10 +312,11 @@ function fotoDe(tipo) {
 const PARTE_AR_ENSENADA = 0.6;
 const r2 = n => Math.round(n * 100) / 100;
 function parteAndamiosRosas(r, subtotal, total) {
-  if (r.sucursal !== 'Ensenada') return { venta_ar_sin_iva: subtotal + r.extra, venta_ar_iva: total - subtotal - r.extra, venta_ar: total, parte_operador: 0, logistica_operador: 0 };
+  const adicional = r.extra + sumaConceptos(leerConceptos(r.conceptos));
+  if (r.sucursal !== 'Ensenada') return { venta_ar_sin_iva: subtotal + adicional, venta_ar_iva: total - subtotal - adicional, venta_ar: total, parte_operador: 0, logistica_operador: 0 };
   const sinIva = r2(subtotal * PARTE_AR_ENSENADA), iva = r2(sinIva * (r.iva_pct || 0) / 100);
   return { venta_ar_sin_iva: sinIva, venta_ar_iva: iva, venta_ar: r2(sinIva + iva),
-    parte_operador: r2(subtotal - sinIva), logistica_operador: r.extra };
+    parte_operador: r2(subtotal - sinIva), logistica_operador: r2(adicional) };
 }
 function rentaCompleta(r) {
   const piezas = all(`SELECT a.id, a.codigo, a.tipo, a.categoria, ra.precio_dia FROM renta_activos ra
@@ -307,8 +328,9 @@ function rentaCompleta(r) {
   }
   const pagos = all('SELECT * FROM pagos WHERE renta_id = ? ORDER BY fecha, id', r.id);
   const subtotal = piezas.reduce((s, p) => s + p.precio_dia, 0) * r.dias;
-  const iva = Math.round((subtotal + r.extra) * (r.iva_pct || 0)) / 100;
-  const total = subtotal + r.extra + iva;
+  const conceptos = leerConceptos(r.conceptos), servicios = sumaConceptos(conceptos);
+  const iva = Math.round((subtotal + r.extra + servicios) * (r.iva_pct || 0)) / 100;
+  const total = subtotal + r.extra + servicios + iva;
   const ar = parteAndamiosRosas(r, subtotal, total);
   const pagado = pagos.reduce((s, p) => s + p.monto, 0);
   const fin = addDays(r.fecha_inicio, r.dias);
@@ -318,7 +340,7 @@ function rentaCompleta(r) {
   return {
     ...r, cliente_nombre: r.cliente_nombre, cliente_telefono: r.cliente_telefono,
     fecha_fin: fin, restantes, vencida: r.estado === 'activa' && fin < t,
-    grupos: [...grupos.values()], pagos, subtotal, iva, total, pagado, saldo: Math.round((total - pagado) * 100) / 100, ...ar,
+    grupos: [...grupos.values()], conceptos, servicios, pagos, subtotal, iva, total, pagado, saldo: Math.round((total - pagado) * 100) / 100, ...ar,
     equipo: all('SELECT tipo, cantidad FROM renta_equipo WHERE renta_id = ? ORDER BY tipo', r.id),
   };
 }
@@ -338,7 +360,8 @@ function crearRenta(b) {
   if (!Number.isInteger(dias) || dias < 1 || dias > 365) throw bad('Días de renta inválidos');
   const estado = b.estado === 'activa' ? 'activa' : 'apartada';
   const lineas = (Array.isArray(b.items) ? b.items : []).filter(i => Number(i.cantidad) > 0);
-  if (!lineas.length) throw bad('Agrega al menos una pieza');
+  const conceptos = b.conceptos === undefined ? [] : validarConceptos(b.conceptos);
+  if (!lineas.length && !conceptos.length) throw bad('Agrega al menos una pieza');
   const extra = Number(b.extra) || 0;
   const sucursal = sucursalValida(b.sucursal) || 'Toluca';
   return tx(() => {
@@ -364,9 +387,9 @@ function crearRenta(b) {
     });
     const totalAndamios = tiposInfo.filter(t => t.piezas[0].categoria === 'andamio').reduce((s, t) => s + t.cant, 0);
     const ivaPct = Number(b.iva_pct) > 0 ? Number(b.iva_pct) : 0;
-    const rid = Number(run(`INSERT INTO rentas (cliente_id, fecha_inicio, dias, direccion, estado, extra, extra_concepto, notas, iva_pct, creada, sucursal)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?)`, clienteId, b.fecha_inicio, dias, b.direccion || null, estado, extra,
-      b.extra_concepto || null, b.notas || null, ivaPct, new Date().toISOString(), sucursal).lastInsertRowid);
+    const rid = Number(run(`INSERT INTO rentas (cliente_id, fecha_inicio, dias, direccion, estado, extra, extra_concepto, notas, iva_pct, creada, sucursal, conceptos)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, clienteId, b.fecha_inicio, dias, b.direccion || null, estado, extra,
+      b.extra_concepto || null, b.notas || null, ivaPct, new Date().toISOString(), sucursal, JSON.stringify(conceptos)).lastInsertRowid);
     run('UPDATE rentas SET folio = ? WHERE id = ?', `R-${String(rid).padStart(4, '0')}`, rid);
     for (const { l, piezas } of tiposInfo) {
       const esAndamio = piezas[0].categoria === 'andamio';
@@ -398,9 +421,10 @@ function expirarCotizaciones() {
 }
 function cotizacionCompleta(c) {
   const items = all('SELECT tipo, cantidad, precio_dia FROM cotizacion_items WHERE cotizacion_id = ? ORDER BY tipo', c.id);
-  const iva = Math.round((c.subtotal + c.logistico) * c.iva_pct) / 100;
+  const conceptos = leerConceptos(c.conceptos), servicios = sumaConceptos(conceptos);
+  const iva = Math.round((c.subtotal + c.logistico + servicios) * c.iva_pct) / 100;
   const vence = c.estatus === 'Pendiente' ? addDays(c.pendiente_desde || c.fecha, DIAS_VIGENCIA_COT) : null;
-  return { ...c, items, iva, total: c.subtotal + c.logistico + iva, vence, restantes: vence ? diffDays(vence, hoy()) : null, dias_vigencia: DIAS_VIGENCIA_COT };
+  return { ...c, items, conceptos, servicios, iva, total: c.subtotal + c.logistico + servicios + iva, vence, restantes: vence ? diffDays(vence, hoy()) : null, dias_vigencia: DIAS_VIGENCIA_COT };
 }
 function cotizacionPorId(id) {
   expirarCotizaciones();
@@ -430,7 +454,8 @@ function prepararCotizacion(b) {
     const prev = porTipo.get(String(i.tipo));
     porTipo.set(String(i.tipo), { ...i, cantidad: (prev?.cantidad || 0) + cant });
   }
-  if (!porTipo.size) throw bad('Agrega al menos una pieza');
+  const conceptos = b.conceptos === undefined ? null : validarConceptos(b.conceptos); // null = no se enviaron (al editar se conservan)
+  if (!porTipo.size && !conceptos?.length) throw bad('Agrega al menos una pieza o un concepto adicional');
   const lineas = [...porTipo.entries()].map(([tipo, l]) => {
     const info = get('SELECT categoria, MIN(renta_dia) renta_dia FROM activos WHERE tipo = ?', tipo);
     if (!info?.categoria) throw bad(`Tipo de pieza desconocido: ${tipo}`);
@@ -448,7 +473,7 @@ function prepararCotizacion(b) {
   if (clienteId && !get('SELECT id FROM clientes WHERE id = ?', clienteId)) throw bad('Cliente no encontrado');
   // Sin sucursal: la nueva queda en Toluca y la editada conserva la suya.
   const sucursal = sucursalValida(b.sucursal);
-  return { dias, nombre, fecha, logistico, ivaPct, lineas, subtotal, clienteId, sucursal,
+  return { dias, nombre, fecha, logistico, ivaPct, lineas, subtotal, conceptos, clienteId, sucursal,
     telefono: String(b.telefono || '').trim() || null, direccion: b.direccion || null,
     traslado: b.fecha_traslado || null, recoleccion: b.fecha_recoleccion || null, notas: b.notas || null };
 }
@@ -457,9 +482,9 @@ function crearCotizacion(b) {
   const d = prepararCotizacion(b);
   return tx(() => {
     const id = Number(run(`INSERT INTO cotizaciones (folio, fecha, cliente_id, nombre, telefono, direccion, dias, fecha_traslado, fecha_recoleccion,
-      subtotal, logistico, iva_pct, estatus, notas, creada, pendiente_desde, sucursal) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      subtotal, logistico, iva_pct, estatus, notas, creada, pendiente_desde, sucursal, conceptos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     siguienteFolio(), d.fecha, d.clienteId, d.nombre, d.telefono, d.direccion, d.dias, d.traslado, d.recoleccion, d.subtotal, d.logistico, d.ivaPct,
-    'Pendiente', d.notas, new Date().toISOString(), d.fecha, d.sucursal || 'Toluca').lastInsertRowid); // toda cotización nueva nace Pendiente
+    'Pendiente', d.notas, new Date().toISOString(), d.fecha, d.sucursal || 'Toluca', JSON.stringify(d.conceptos || [])).lastInsertRowid); // toda cotización nueva nace Pendiente
     for (const l of d.lineas) run('INSERT INTO cotizacion_items (cotizacion_id, tipo, cantidad, precio_dia) VALUES (?,?,?,?)', id, l.tipo, l.cantidad, l.precio);
     return id;
   });
@@ -477,6 +502,7 @@ function actualizarCotizacion(id, b) {
   // y se revisa que el equipo esté disponible en las nuevas fechas. Una renta ya entregada conserva su fecha de inicio.
   let nuevoInicio = null, ren = null, equipoNuevo = null;
   const nuevas = new Map(d.lineas.map(l => [l.tipo, l.cantidad]));
+  const conceptosJson = d.conceptos ? JSON.stringify(d.conceptos) : c.conceptos;
   const sucRenta = d.sucursal || c.sucursal || 'Toluca'; // la renta queda en la sucursal de la cotización y usa su inventario
   if (c.renta_id) {
     ren = get('SELECT estado, fecha_inicio, dias FROM rentas WHERE id = ?', c.renta_id);
@@ -505,17 +531,17 @@ function actualizarCotizacion(id, b) {
   }
   tx(() => {
     run(`UPDATE cotizaciones SET fecha = ?, cliente_id = ?, nombre = ?, telefono = ?, direccion = ?, dias = ?, fecha_traslado = ?, fecha_recoleccion = ?,
-      subtotal = ?, logistico = ?, iva_pct = ?, notas = ?, sucursal = ? WHERE id = ?`,
+      subtotal = ?, logistico = ?, iva_pct = ?, notas = ?, sucursal = ?, conceptos = ? WHERE id = ?`,
     d.fecha, d.clienteId, d.nombre, d.telefono, d.direccion, d.dias, d.traslado, d.recoleccion, d.subtotal, d.logistico, d.ivaPct, d.notas,
-    d.sucursal || c.sucursal || 'Toluca', id);
+    d.sucursal || c.sucursal || 'Toluca', conceptosJson, id);
     run('DELETE FROM cotizacion_items WHERE cotizacion_id = ?', id);
     for (const l of d.lineas) run('INSERT INTO cotizacion_items (cotizacion_id, tipo, cantidad, precio_dia) VALUES (?,?,?,?)', id, l.tipo, l.cantidad, l.precio);
     if (c.renta_id) {
       const r = get('SELECT extra_concepto FROM rentas WHERE id = ?', c.renta_id);
-      run('UPDATE rentas SET dias = ?, iva_pct = ?, extra = ?, extra_concepto = ?, direccion = COALESCE(?, direccion), fecha_inicio = COALESCE(?, fecha_inicio), sucursal = ? WHERE id = ?',
+      run('UPDATE rentas SET dias = ?, iva_pct = ?, extra = ?, extra_concepto = ?, direccion = COALESCE(?, direccion), fecha_inicio = COALESCE(?, fecha_inicio), sucursal = ?, conceptos = ? WHERE id = ?',
         d.dias, d.ivaPct > 0 ? d.ivaPct : 0, d.logistico,
         d.logistico > 0 ? (r?.extra_concepto || `Traslado, montaje, desmontaje y recolección (${c.folio})`) : null, d.direccion, nuevoInicio,
-        d.sucursal || c.sucursal || 'Toluca', c.renta_id);
+        d.sucursal || c.sucursal || 'Toluca', conceptosJson, c.renta_id);
       // Piezas (códigos) de la renta: tantas por tipo como diga la cotización. Se quitan las sobrantes y se agregan las que falten,
       // primero las libres en esas fechas (igual que al crear la renta).
       const inicio = nuevoInicio || ren.fecha_inicio;
@@ -604,8 +630,8 @@ function reportes(desde, hasta, sucursal = null) {
     detalle: orden.map(r => ({
       id: r.id, folio: r.folio, sucursal: r.sucursal, cliente: r.cliente_nombre, telefono: r.cliente_telefono, estado: r.estado,
       fecha_inicio: r.fecha_inicio, fecha_fin: r.fecha_fin, dias: r.dias,
-      piezas: r.grupos.map(g => `${g.cantidad} ${g.tipo}`).join(' · '),
-      cobrado: r.subtotal + r.extra, iva: r.iva, total: r.total, pagado: r.pagado, saldo: r.saldo,
+      piezas: [...r.grupos.map(g => `${g.cantidad} ${g.tipo}`), ...r.conceptos.map(x => x.concepto)].join(' · '),
+      cobrado: r.subtotal + r.extra + r.servicios, iva: r.iva, total: r.total, pagado: r.pagado, saldo: r.saldo,
       venta_ar: r.venta_ar, operador: r2(r.parte_operador + r.logistica_operador),
       forma_pago: [...new Set(r.pagos.map(p => FORMAS_PAGO[p.forma] || p.nota).filter(Boolean))].join(', '),
       facturada: !!r.facturada, factura_folio: r.factura_folio, con_iva: r.iva_pct > 0,
@@ -1104,7 +1130,7 @@ route('GET', /^\/api\/valor-activos$/, () => {
   });
   const suma = k => tipos.reduce((s, t) => s + t[k], 0);
   const valor = suma('valor');
-  const ventasSinIva = todasRentas().filter(r => r.estado !== 'cancelada').reduce((s, r) => s + r.subtotal + r.extra, 0);
+  const ventasSinIva = todasRentas().filter(r => r.estado !== 'cancelada').reduce((s, r) => s + r.venta_ar_sin_iva - (r.sucursal === 'Ensenada' ? 0 : r.servicios), 0);
   return {
     tipos, valor, valorConIva: valor * 1.16, piezas: suma('piezas'), enRenta: suma('en_renta'), valorEnRenta: suma('valor_en_renta'),
     valorMantenimiento: suma('valor_mantenimiento'), valorBaja: suma('valor_baja'), piezasMantenimiento: suma('mantenimiento'), piezasBaja: suma('baja'),
@@ -1206,7 +1232,7 @@ route('POST', /^\/api\/cotizaciones\/(\d+)\/convertir$/, (ctx, id) => {
     dias: c.dias, estado: ctx.body.estado === 'activa' ? 'activa' : 'apartada', direccion: c.direccion,
     items: c.items.map(i => ({ tipo: i.tipo, cantidad: i.cantidad, precio_dia: i.precio_dia })),
     extra: c.logistico, extra_concepto: c.logistico ? `Traslado, montaje, desmontaje y recolección (${c.folio})` : null, iva_pct: c.iva_pct,
-    notas: `Cotización ${c.folio}${c.notas ? ' · ' + c.notas : ''}`, sucursal: c.sucursal,
+    notas: `Cotización ${c.folio}${c.notas ? ' · ' + c.notas : ''}`, sucursal: c.sucursal, conceptos: c.conceptos,
   });
   const cli = get('SELECT cliente_id FROM rentas WHERE id = ?', rid).cliente_id;
   run("UPDATE cotizaciones SET estatus = 'Contratada', renta_id = ?, cliente_id = ?, cerrada_auto = NULL WHERE id = ?", rid, cli, id);

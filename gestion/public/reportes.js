@@ -25,7 +25,7 @@ async function vReportes() {
       <tr><td><b>Andamios Rosas · 60%</b></td><td class="r money"><b>${mxn(cv.parteAR)}</b></td></tr>
       <tr><td class="muted">IVA de la parte de Andamios Rosas</td><td class="r money muted">${mxn(cv.ivaAR)}</td></tr>
       <tr><td>Operador · 40% de la renta</td><td class="r money">${mxn(cv.parteOperador)}</td></tr>
-      <tr><td>Operador · logística y cargos adicionales (100%)</td><td class="r money">${mxn(cv.logistica)}</td></tr>
+      <tr><td>Operador · logística, conceptos y cargos adicionales (100%)</td><td class="r money">${mxn(cv.logistica)}</td></tr>
       <tr><td><b>Total del operador</b></td><td class="r money"><b>${mxn(cv.totalOperador)}</b></td></tr></table>
     <p class="muted" style="margin:8px 0 0">El operador cobra todo a los clientes (${mxn(cv.clientes)} con IVA) y te entrega tu 60%: <b>${mxn(cv.parteAR)}</b> más el IVA de esa parte (${mxn(cv.ivaAR)}). Solo tu 60% cuenta en las ventas de Andamios Rosas.</p></div>` : '';
   const nombreSuc = sucursalRep === 'todas' ? 'Toluca + Ensenada' : sucursalRep;
