@@ -89,7 +89,7 @@ async function abrirCotizacion(id) {
   const wa = tel ? enlaceWhatsApp(tel.slice(1), msgCotizacion(c)) : null;
   abrirDlg(`${dlgHead(`${esc(c.folio)} · ${esc(c.nombre)}`)}
     <p>${badgeSuc(c.sucursal)} ${badgeCot(c)} <span class="muted">Cotizada el ${fecha(c.fecha)} · ${c.dias} día${c.dias > 1 ? 's' : ''}</span></p>
-    ${c.estatus === 'Pendiente' ? `<p class="muted">⏳ Pasa sola a "No contratada" el ${fecha(c.vence)} (${c.dias_vigencia} días naturales).</p>` : ''}
+    ${c.estatus === 'Pendiente' ? `<p class="muted">⏳ Pasa sola a "No contratada" el ${fecha(c.vence)} (${c.dias_vigencia} días naturales, o al pasar su próximo contacto en el CRM).</p>` : ''}
     ${c.cerrada_auto ? `<p class="muted">🤖 Pasó a "No contratada" automáticamente el ${fecha(c.cerrada_auto)} por cumplir ${c.dias_vigencia} días. Si el cliente regresa, cámbiala a Pendiente y vuelve a contar ${c.dias_vigencia} días.</p>` : ''}
     ${c.telefono ? `<p class="muted">📞 ${esc(c.telefono)}</p>` : ''}${c.direccion ? `<p class="muted">📍 ${esc(c.direccion)}</p>` : ''}
     ${c.fecha_traslado || c.fecha_recoleccion ? `<p class="muted">🚚 Traslado ${c.fecha_traslado ? fecha(c.fecha_traslado) : '—'} · Recolección ${c.fecha_recoleccion ? fecha(c.fecha_recoleccion) : '—'}</p>` : ''}
@@ -154,7 +154,8 @@ async function abrirCotizacion(id) {
 const nuevaCotizacion = () => formularioCotizacion(null);
 
 // Formulario de cotización: sin argumento crea una nueva; con una cotización (c) la edita.
-async function formularioCotizacion(c) {
+// Con un prospecto del CRM (pros) crea una nueva con sus datos y lo deja ligado a ella.
+async function formularioCotizacion(c, pros = null) {
   const [clientes, tipos] = await Promise.all([api('GET', '/api/clientes'), api('GET', '/api/tipos')]);
   // Al editar también se muestran las piezas que ya traía la cotización, aunque hoy no haya existencia.
   const lista = tipos.filter(t => t.operativos > 0 || (c && c.items.some(i => i.tipo === t.tipo)));
@@ -175,10 +176,10 @@ async function formularioCotizacion(c) {
     ${c && c.renta_id ? `<p class="muted" style="background:var(--warn-bg,#fff4d6);padding:8px 10px;border-radius:8px">Esta cotización ya es una renta. Los cambios de <b>piezas, días, precios, logística e IVA</b> también se aplican a la renta, para que lo cotizado y lo cobrado cuadren. Si cambias cantidades, el equipo entregado de la renta sube o baja lo mismo.</p>` : ''}
     <form id="fCot">
       <label>Sucursal</label>
-      <select name="sucursal" required>${SUCURSALES.map(s => `<option ${s === (c?.sucursal || (sucursalCot !== 'todas' ? sucursalCot : ultimaSucursal())) ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <select name="sucursal" required>${SUCURSALES.map(s => `<option ${s === (c?.sucursal || pros?.sucursal || (sucursalCot !== 'todas' ? sucursalCot : ultimaSucursal())) ? 'selected' : ''}>${s}</option>`).join('')}</select>
       <label>Cliente existente (opcional)</label>
       <select name="cliente_id"><option value="">— Cliente nuevo / prospecto —</option>${clientes.map(cl => `<option value="${cl.id}" ${c && c.cliente_id === cl.id ? 'selected' : ''}>${esc(cl.nombre)}${cl.telefono ? ' · ' + esc(cl.telefono) : ''}</option>`).join('')}</select>
-      <div class="f2"><div><label>Nombre</label><input name="nombre" required value="${esc(c?.nombre || '')}"></div><div><label>Teléfono / WhatsApp</label><input name="telefono" inputmode="tel" value="${esc(c?.telefono || '')}"></div></div>
+      <div class="f2"><div><label>Nombre</label><input name="nombre" required value="${esc(c?.nombre || pros?.nombre || '')}"></div><div><label>Teléfono / WhatsApp</label><input name="telefono" inputmode="tel" value="${esc(c?.telefono || pros?.telefono || '')}"></div></div>
       <div class="f2"><div><label>Fecha de cotización</label><input name="fecha" type="date" value="${c?.fecha || hoyStr()}" required></div>
         <div><label>Días de renta</label><input name="dias" type="number" min="1" max="365" value="${c?.dias || 5}" required></div></div>
       <div class="f2"><div><label>Fecha de traslado (opcional)</label><input name="fecha_traslado" type="date" value="${c?.fecha_traslado || ''}"></div>
@@ -252,7 +253,7 @@ async function formularioCotizacion(c) {
     });
     recordarSucursal(val('sucursal'));
     const body = {
-      sucursal: val('sucursal'), cliente_id: val('cliente_id') || null, nombre: val('nombre'), telefono: val('telefono'), fecha: val('fecha'), dias: Number(val('dias')),
+      prospecto_id: pros?.id || null, sucursal: val('sucursal'), cliente_id: val('cliente_id') || null, nombre: val('nombre'), telefono: val('telefono'), fecha: val('fecha'), dias: Number(val('dias')),
       fecha_traslado: val('fecha_traslado') || null, fecha_recoleccion: val('fecha_recoleccion') || null, direccion: val('direccion'),
       logistico: val('logistico'), notas: val('notas'), iva_pct: form.elements.iva.checked ? 16 : 0, items,
       conceptos: $$('.concepto', form).map(el => ({ concepto: $('.cc', el).value, precio: $('.cp', el).value })),
