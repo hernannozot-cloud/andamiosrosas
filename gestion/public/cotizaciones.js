@@ -103,6 +103,7 @@ async function abrirCotizacion(id) {
         : `<tr><td><label style="display:flex;gap:8px;align-items:center;margin:0;color:inherit;font-size:inherit;font-weight:400"><input type="checkbox" id="chkIvaCot" class="chk" ${c.iva_pct > 0 ? 'checked' : ''}> Con IVA (16%) <span class="muted">· quítalo si paga en efectivo sin IVA</span></label></td><td class="r money">${mxn(c.iva)}</td></tr>`}
       <tr><td><b>Total</b></td><td class="r money">${mxn(c.total)}</td></tr></table>
     ${c.notas ? `<p class="muted" style="margin-top:10px">${esc(c.notas)}</p>` : ''}
+    <div id="traslado"></div>
     <label>Estatus</label><select id="estCot">${['Pendiente', 'Contratada', 'No contratada'].map(e => `<option ${c.estatus === e ? 'selected' : ''}>${e}</option>`).join('')}</select>
     ${c.renta_id ? '<p class="muted" style="margin:4px 0 0">¿El cliente ya no la quiere? Cámbiala a <b>Pendiente</b> o <b>No contratada</b>: la renta apartada se cancela y el equipo queda libre.</p>' : ''}
     ${c.renta_id ? '<div class="actions"><button class="btn primary" id="verRenta">Ver la renta creada</button></div>' : `
@@ -117,6 +118,7 @@ async function abrirCotizacion(id) {
       <button class="btn" type="button" id="copiarMsgCot">Copiar mensaje</button>
       <button class="btn danger" id="borrarCot">🗑 Eliminar cotización</button></div>
     <p class="muted" style="margin-top:8px">El mensaje sale de la cuenta de WhatsApp que esté abierta en este aparato. En computadora se abre <b>WhatsApp Web</b>: para que salga del número de la empresa, vincula ahí tu cuenta de <b>WhatsApp Business</b> (app empresarial → Dispositivos vinculados). También puedes tocar <b>Copiar mensaje</b> y pegarlo en el chat del cliente dentro de WhatsApp Business.</p>`);
+  seccionTraslado($('#traslado', dlg), 'c', id, c.logistico);
   $('#copiarMsgCot', dlg).onclick = () => copiarTexto(msgCotizacion(c));
   const editar = $('#editarCot', dlg);
   if (editar) editar.onclick = () => act(() => formularioCotizacion(c));

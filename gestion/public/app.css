@@ -97,3 +97,7 @@ table.detalle tfoot th { border-top: 2px solid var(--dark); color: var(--dark); 
 .chk { width: 20px; height: 20px; flex: none; accent-color: var(--pink); cursor: pointer; }
 table.detalle tr.grupo td { background: #f6f3f8; font-weight: 700; color: var(--dark); font-size: .8rem; text-transform: uppercase; letter-spacing: .4px; }
 table.detalle tr.subtotal td { font-weight: 700; border-top: 1px solid var(--line); background: #fcfbfd; }
+.panel { background: var(--bg); border-radius: 12px; padding: 12px; margin-top: 10px; }
+.mapa { height: 280px; border-radius: 10px; border: 1px solid var(--line); z-index: 0; }
+.opcion { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 6px; font: inherit; font-size: .85rem; cursor: pointer; }
+.opcion.on { border-color: var(--pink); background: #fdf1f6; }
