@@ -71,7 +71,7 @@ function formGasto(d, g, mes = null, cat = null) {
       .map(c => `<option value="${c.clave}" ${c.clave === (g?.categoria || cat) ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</optgroup>`).join('')}</select>
     <label>¿Cómo se paga?</label><select name="frecuencia">${[['unico', 'Solo ese mes'], ['mensual', 'Cada mes: se repite solo desde ese mes'], ['anual', 'Una vez al año: se reparte en 12 meses']]
       .map(([k, n]) => `<option value="${k}" ${k === g?.frecuencia ? 'selected' : ''}>${n}</option>`).join('')}</select>
-    <div id="cajaHasta"><label>Último mes (si ya lo cancelaste o cambió de precio)</label><select name="hasta"><option value="">Sigue activo</option>${opciones(g?.hasta)}</select></div>
+    <div id="cajaHasta"><label>Último mes que lo pagas (después cuenta $0)</label><select name="hasta"><option value="">Sigue activo</option>${opciones(g?.hasta)}</select></div>
     <label>Nota (opcional)</label><input name="nota" maxlength="300" value="${esc(g?.nota || '')}">
     <p class="muted" style="margin:8px 0 0">No captures aquí la gasolina de las entregas (se toma sola), las casetas ni la compra de andamios, que es inversión. De la camioneta y el celular, solo la parte que usas para trabajar. Si te facturan el gasto y acreditas el IVA, escríbelo sin IVA.</p>
     <div class="actions"><button class="btn primary" type="submit">Guardar</button>${g ? '<button class="btn danger" type="button" id="borrarGasto">Eliminar</button>' : ''}</div></form>`);

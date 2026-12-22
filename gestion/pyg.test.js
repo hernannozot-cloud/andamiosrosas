@@ -66,3 +66,9 @@ test('queda completo cuando no falta ningún concepto ni gasolina', () => {
   assert.equal(calc([renta(1, '2026-04-10')], [[1, traslado]], g).total.completo, true);
   assert.equal(calc([renta(1, '2026-04-10')], [], g).total.completo, false);
 });
+
+test('un gasto mensual terminado cuenta $0 después, no "falta dato"', () => {
+  const d = calc([], [], [{ mes: '2025-11', categoria: 'community', monto: 50, frecuencia: 'mensual', hasta: '2026-02' }]);
+  assert.deepEqual(d.meses.map(m => m.categorias.community), [50, 50, 0, 0]);
+  assert.ok(!d.total.faltan.includes('community'));
+});
