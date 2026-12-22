@@ -48,8 +48,12 @@ const sumaMeses = (mes, n) => { const [y, m] = mes.split('-').map(Number), t = y
 function repartir(g, mesActual) {
   if (g.frecuencia === 'anual') return Array.from({ length: 12 }, (_, i) => ({ mes: sumaMeses(g.mes, i), categoria: g.categoria, monto: g.monto / 12 }));
   if (g.frecuencia !== 'mensual') return [{ mes: g.mes, categoria: g.categoria, monto: g.monto }];
-  const fin = g.hasta && g.hasta < mesActual ? g.hasta : mesActual, lista = [];
-  for (let m = g.mes; m <= fin; m = sumaMeses(m, 1)) lista.push({ mes: m, categoria: g.categoria, monto: g.monto });
+  // Después de su último mes cuenta $0: ya se sabe que no se paga, no es un dato que falte.
+  const lista = [];
+  for (let m = g.mes; m <= mesActual; m = sumaMeses(m, 1)) {
+    const terminado = !!g.hasta && m > g.hasta;
+    lista.push({ mes: m, categoria: g.categoria, monto: terminado ? 0 : g.monto, terminado });
+  }
   return lista;
 }
 
@@ -117,7 +121,7 @@ function crearPyg({ all, get, run, hoy, bad, HttpError, todasRentas }) {
     const anios = [...new Set([mesActual, ...rentas.map(r => r.fecha_inicio.slice(0, 7)), ...gastos.flatMap(g => repartir(g, mesActual)).map(g => g.mes)].filter(m => m <= mesActual).map(m => m.slice(0, 4)))].sort().reverse();
     const anio = anios.includes(anioPedido) ? anioPedido : anios[0];
     const traslados = new Map(all('SELECT * FROM traslados WHERE renta_id IS NOT NULL').map(t => [t.renta_id, t]));
-    return { ...estadoResultados({ rentas, traslados, gastos, anio, mesActual }), anios, categorias: CATEGORIAS, detalle: gastos.filter(g => repartir(g, mesActual).some(x => x.mes.startsWith(`${anio}-`))) };
+    return { ...estadoResultados({ rentas, traslados, gastos, anio, mesActual }), anios, categorias: CATEGORIAS, detalle: gastos.filter(g => repartir(g, mesActual).some(x => !x.terminado && x.mes.startsWith(`${anio}-`))) };
   }
   function validar(b) {
     if (!esMes(b.mes)) throw bad('Elige el mes del gasto');
