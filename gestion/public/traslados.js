@@ -47,15 +47,14 @@ async function seccionTraslado(caja, tipo, id, cobrado = null) {
   if (d.sucursal === 'Ensenada') { caja.innerHTML = ''; return; }
   const a = d.ajustes, t = d.traslado, hayBase = a.base_lat !== null;
   const kms = n => `${Number(n).toLocaleString('es-MX', { maximumFractionDigits: 1 })} km`;
-  const queda = t && cobrado !== null ? cobrado - t.costo : null;
+  const queda = t && cobrado !== null ? cobrado - t.gasolina : null;
   const maps = t && t.lat !== null && hayBase ? `https://www.google.com/maps/dir/?api=1&origin=${a.base_lat},${a.base_lng}&destination=${t.lat},${t.lng}&travelmode=driving` : null;
   caja.innerHTML = `<h3>Traslado y gasolina</h3>
     ${t ? `<table>
       <tr><td>Recorrido <span class="muted">(${t.viajes} viaje${t.viajes === 1 ? '' : 's'} redondo${t.viajes === 1 ? '' : 's'} de ${kms(t.km)})</span></td><td class="r money">${kms(t.km_total)}</td></tr>
       <tr><td>Gasolina <span class="muted">(${t.litros} L a ${mxn(t.precio_l)}, ${t.km_l} km/L${t.ahorro ? `, ahorro ${t.ahorro}%` : ''})</span></td><td class="r money">${mxn(t.gasolina)}</td></tr>
-      <tr><td>Casetas</td><td class="r money">${mxn(t.casetas)}</td></tr>
-      <tr><td><b>Costo del traslado</b></td><td class="r money">${mxn(t.costo)}</td></tr>
-      ${queda !== null ? `<tr><td>Cobras ${mxn(cobrado)} de traslado y maniobras, sin IVA. ${queda < 0 ? 'Te falta' : 'Te queda'}</td><td class="r money" style="color:${queda < 0 ? 'var(--bad)' : 'var(--ok)'}">${mxn(Math.abs(queda))}</td></tr>` : ''}</table>` : '<p class="muted">Aún no se calcula el recorrido de esta entrega.</p>'}
+      ${queda !== null ? `<tr><td>Cobras ${mxn(cobrado)} de traslado y maniobras, sin IVA. ${queda < 0 ? 'Te falta' : 'Te queda'} después de gasolina</td><td class="r money" style="color:${queda < 0 ? 'var(--bad)' : 'var(--ok)'}">${mxn(Math.abs(queda))}</td></tr>` : ''}
+      ${t.casetas ? `<tr><td>Casetas <span class="muted">(se cobran aparte al cliente)</span></td><td class="r money">${mxn(t.casetas)}</td></tr>` : ''}</table>` : '<p class="muted">Aún no se calcula el recorrido de esta entrega.</p>'}
     <div class="actions" style="margin-top:8px">
       <button class="btn small ${t ? '' : 'primary'}" type="button" id="trEditar">${t ? 'Cambiar ubicación, km o casetas' : hayBase ? 'Calcular km y gasolina' : 'Primero ubica tu bodega'}</button>
       ${maps ? `<a class="btn small" href="${maps}" target="_blank" rel="noopener">Ver ruta en Google Maps</a>` : ''}
@@ -87,7 +86,8 @@ async function seccionTraslado(caja, tipo, id, cobrado = null) {
       <div class="f2"><div><label>Km del viaje redondo (ida y vuelta)</label><input name="km" type="number" step="0.1" min="0.1" value="${t ? t.km : ''}" placeholder="Se llena al ubicar el punto"></div>
         <div><label>Viajes redondos (entregar y recoger = 2)</label><input name="viajes" type="number" min="1" max="20" value="${t ? t.viajes : 2}"></div></div>
       <p class="muted" id="trRuta" style="margin:4px 0 0"></p>
-      <label>Casetas, total de todos los viajes ($)</label><input name="casetas" type="number" step="0.01" min="0" value="${t ? t.casetas : 0}">
+      <label>Casetas de todos los viajes ($, opcional)</label><input name="casetas" type="number" step="0.01" min="0" value="${t ? t.casetas : 0}">
+      <p class="muted" style="margin:4px 0 0">Solo es una nota: no se resta de lo que te queda ni se suma a la cotización. Para cobrarlas, agrégalas como concepto adicional.</p>
       ${t && ['km_l', 'precio_l', 'ahorro'].some(k => t[k] !== a[k]) ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="chk" name="actualizar" value="1"> Recalcular con los datos actuales (${a.km_l} km/L, ${mxn(a.precio_l)} por litro${a.ahorro ? `, ahorro ${a.ahorro}%` : ''})</label>` : ''}
       <div class="actions"><button class="btn small primary" type="submit">Guardar traslado</button></div></form>`;
     const f = $('form', zona), aviso = $('#trRuta', zona), guardar = $('[type=submit]', f);

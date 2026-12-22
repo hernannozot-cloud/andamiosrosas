@@ -1,5 +1,5 @@
 'use strict';
-// Traslados: kilómetros, gasolina y casetas de cada entrega. Una fila por cotización o renta (al convertir la cotización,
+// Traslados: kilómetros y gasolina de cada entrega. Las casetas se le cobran aparte al cliente: se anotan, pero no son costo. Una fila por cotización o renta (al convertir la cotización,
 // la misma fila pasa a ser también de la renta). Todos los viajes salen de la bodega y regresan a ella.
 // Una renta normal son 2 viajes redondos: entregar y recoger.
 // La ubicación de la bodega se captura en el sistema y vive en la base de datos: NUNCA en el código (el repositorio es público).
@@ -32,8 +32,7 @@ const r2 = n => Math.round(n * 100) / 100;
 function calcular(t) {
   const kmTotal = Math.round(t.km * t.viajes * 10) / 10;
   const litros = kmTotal / t.km_l * (1 - t.ahorro / 100);
-  const gasolina = r2(litros * t.precio_l);
-  return { km_total: kmTotal, litros: r2(litros), gasolina, costo: r2(gasolina + t.casetas) };
+  return { km_total: kmTotal, litros: r2(litros), gasolina: r2(litros * t.precio_l) };
 }
 
 const enMexico = (lat, lng) => lat >= 14 && lat <= 33 && lng >= -119 && lng <= -86;
