@@ -10,6 +10,7 @@ const { execFile } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { DatabaseSync } = require('node:sqlite');
 const { htmlCotizacion, htmlNotaServicio, generarPdf } = require('./cotizacion-pdf');
+const { migrarCrm, crearCrm } = require('./crm');
 
 require(path.join(__dirname, '..', 'sitio-web', 'logic.js')); // define globalThis.AR (tarifario)
 const AR = globalThis.AR;
@@ -168,6 +169,7 @@ if (!db.prepare('PRAGMA table_info(pagos)').all().some(c => c.name === 'forma'))
 const colsRentas = db.prepare('PRAGMA table_info(rentas)').all().map(c => c.name);
 if (!colsRentas.includes('facturada')) db.exec('ALTER TABLE rentas ADD COLUMN facturada INTEGER NOT NULL DEFAULT 0');
 if (!colsRentas.includes('factura_folio')) db.exec('ALTER TABLE rentas ADD COLUMN factura_folio TEXT');
+migrarCrm(db); // apartado CRM: prospectos, historial de contactos y campos de seguimiento en cotizaciones
 const FORMAS_PAGO = { efectivo: 'Efectivo', transferencia: 'Transferencia' };
 
 const all = (sql, ...p) => db.prepare(sql).all(...p);
@@ -411,11 +413,12 @@ function crearRenta(b) {
 const ESTATUS_COT = ['Pendiente', 'Contratada', 'No contratada'];
 // Una cotización Pendiente pasa sola a "No contratada" cuando se cumplen N días naturales
 // desde que quedó pendiente (su fecha, o el día en que se reabrió). Configurable en config.json.
+// Excepción: si en el CRM tiene un próximo contacto de hoy en adelante, sigue viva hasta que pase esa fecha.
 const DIAS_VIGENCIA_COT = Number(config.diasVigenciaCotizacion) > 0 ? Number(config.diasVigenciaCotizacion) : 15;
 function expirarCotizaciones() {
   const t = hoy();
-  const r = run("UPDATE cotizaciones SET estatus = 'No contratada', cerrada_auto = ? WHERE estatus = 'Pendiente' AND renta_id IS NULL AND pendiente_desde <= ?",
-    t, addDays(t, -DIAS_VIGENCIA_COT));
+  const r = run("UPDATE cotizaciones SET estatus = 'No contratada', cerrada_auto = ? WHERE estatus = 'Pendiente' AND renta_id IS NULL AND pendiente_desde <= ? AND (proximo_contacto IS NULL OR proximo_contacto < ?)",
+    t, addDays(t, -DIAS_VIGENCIA_COT), t);
   if (r.changes) console.log(`${r.changes} cotización(es) pasaron a "No contratada" por cumplir ${DIAS_VIGENCIA_COT} días.`);
   return r.changes;
 }
@@ -423,7 +426,8 @@ function cotizacionCompleta(c) {
   const items = all('SELECT tipo, cantidad, precio_dia FROM cotizacion_items WHERE cotizacion_id = ? ORDER BY tipo', c.id);
   const conceptos = leerConceptos(c.conceptos), servicios = sumaConceptos(conceptos);
   const iva = Math.round((c.subtotal + c.logistico + servicios) * c.iva_pct) / 100;
-  const vence = c.estatus === 'Pendiente' ? addDays(c.pendiente_desde || c.fecha, DIAS_VIGENCIA_COT) : null;
+  let vence = c.estatus === 'Pendiente' ? addDays(c.pendiente_desde || c.fecha, DIAS_VIGENCIA_COT) : null;
+  if (vence && c.proximo_contacto && c.proximo_contacto >= vence) vence = addDays(c.proximo_contacto, 1);
   return { ...c, items, conceptos, servicios, iva, total: c.subtotal + c.logistico + servicios + iva, vence, restantes: vence ? diffDays(vence, hoy()) : null, dias_vigencia: DIAS_VIGENCIA_COT };
 }
 function cotizacionPorId(id) {
@@ -486,6 +490,7 @@ function crearCotizacion(b) {
     siguienteFolio(), d.fecha, d.clienteId, d.nombre, d.telefono, d.direccion, d.dias, d.traslado, d.recoleccion, d.subtotal, d.logistico, d.ivaPct,
     'Pendiente', d.notas, new Date().toISOString(), d.fecha, d.sucursal || 'Toluca', JSON.stringify(d.conceptos || [])).lastInsertRowid); // toda cotización nueva nace Pendiente
     for (const l of d.lineas) run('INSERT INTO cotizacion_items (cotizacion_id, tipo, cantidad, precio_dia) VALUES (?,?,?,?)', id, l.tipo, l.cantidad, l.precio);
+    crm.vincularProspecto(id, b.prospecto_id, d.telefono);
     return id;
   });
 }
@@ -709,6 +714,7 @@ function resumen(suc = null) {
     cobradoMes: get("SELECT COALESCE(SUM(p.monto),0) s FROM pagos p JOIN rentas r ON r.id = p.renta_id WHERE r.estado != 'cancelada' AND substr(p.fecha,1,7) = ? AND (? IS NULL OR r.sucursal = ?)", mes, suc, suc).s,
     porRegresar: activas.sort((a, b) => a.fecha_fin.localeCompare(b.fecha_fin)).slice(0, 12),
     proximas: rentas.filter(r => r.estado === 'apartada').sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio)).slice(0, 8),
+    crm: crm.resumenCrm(suc),
     conSaldo: rentas.filter(r => r.saldo > 0 && r.estado !== 'apartada').sort((a, b) => b.saldo - a.saldo).slice(0, 8),
     tipos: tiposResumen(hoy(), 1, suc).filter(t => !suc || t.total > 0),
   };
@@ -1018,7 +1024,7 @@ route('POST', /^\/api\/rentas\/(\d+)\/cancelar$/, (ctx, id) => {
   tx(() => {
     run("UPDATE rentas SET estado = 'cancelada' WHERE id = ?", id);
     // Si venía de una cotización, esta deja de estar contratada (el cliente ya no la quiso) y se puede volver a abrir.
-    run("UPDATE cotizaciones SET estatus = 'No contratada', renta_id = NULL, cerrada_auto = NULL WHERE renta_id = ?", id);
+    run("UPDATE cotizaciones SET estatus = 'No contratada', renta_id = NULL, cerrada_auto = NULL, motivo_perdida = 'Canceló' WHERE renta_id = ?", id);
   });
   return rentaPorId(id);
 });
@@ -1195,9 +1201,9 @@ route('PATCH', /^\/api\/cotizaciones\/(\d+)$/, (ctx, id) => {
   const iva = b.iva_pct !== undefined ? Number(b.iva_pct) : c.iva_pct;
   if (!Number.isFinite(iva) || iva < 0 || iva > 100) throw bad('IVA inválido');
   if (iva !== c.iva_pct && c.renta_id) throw bad('Ya se convirtió en renta: cambia el IVA desde la renta');
-  run('UPDATE cotizaciones SET estatus = ?, notas = ?, telefono = ?, direccion = ?, pendiente_desde = ?, cerrada_auto = ?, iva_pct = ? WHERE id = ?',
+  run('UPDATE cotizaciones SET estatus = ?, notas = ?, telefono = ?, direccion = ?, pendiente_desde = ?, cerrada_auto = ?, iva_pct = ?, motivo_perdida = ? WHERE id = ?',
     estatus, b.notas ?? c.notas, b.telefono ?? c.telefono, b.direccion ?? c.direccion,
-    reabierta ? hoy() : c.pendiente_desde, estatus !== c.estatus ? null : c.cerrada_auto, iva, id);
+    reabierta ? hoy() : c.pendiente_desde, estatus !== c.estatus ? null : c.cerrada_auto, iva, estatus !== c.estatus ? null : c.motivo_perdida, id);
   return cotizacionPorId(id);
 });
 route('DELETE', /^\/api\/cotizaciones\/(\d+)$/, (ctx, id) => {
@@ -1238,6 +1244,10 @@ route('POST', /^\/api\/cotizaciones\/(\d+)\/convertir$/, (ctx, id) => {
   run("UPDATE cotizaciones SET estatus = 'Contratada', renta_id = ?, cliente_id = ?, cerrada_auto = NULL WHERE id = ?", rid, cli, id);
   return { renta: rentaPorId(rid), cotizacion: cotizacionPorId(id) };
 });
+
+// ---------- CRM ----------
+const crm = crearCrm({ all, get, run, tx, hoy, addDays, esFecha, bad, HttpError, todasCotizaciones, todasRentas, sucursalValida, nombresParecidos });
+crm.rutas(route);
 
 // ---------- Servidor HTTP ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',

@@ -18,7 +18,7 @@ const esEscritorio = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgen
 const enlaceWhatsApp = (telSinMas, msg) => esEscritorio
   ? `https://web.whatsapp.com/send?phone=${telSinMas}&text=${encodeURIComponent(msg)}`
   : `https://wa.me/${telSinMas}?text=${encodeURIComponent(msg)}`;
-async function copiarTexto(texto) {
+async function copiarTexto(texto, aviso = 'Mensaje copiado. Pégalo en el chat de WhatsApp Business.') {
   try { await navigator.clipboard.writeText(texto); } catch { // sin HTTPS (p. ej. desde el celular por Tailscale) no existe el portapapeles moderno
     const ta = document.createElement('textarea');
     ta.value = texto; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
@@ -26,7 +26,7 @@ async function copiarTexto(texto) {
     const ok = document.execCommand('copy'); ta.remove();
     if (!ok) { toast('No se pudo copiar. Selecciona el texto y cópialo a mano.', true); return; }
   }
-  toast('Mensaje copiado. Pégalo en el chat de WhatsApp Business.');
+  toast(aviso);
 }
 
 let toastTimer;
@@ -61,7 +61,7 @@ $('#loginForm').addEventListener('submit', async e => {
 $('#logout').onclick = async () => { await api('POST', '/api/logout', {}).catch(() => {}); showLogin(); };
 
 // ---------- Navegación ----------
-const vistas = { resumen: vResumen, cotizaciones: vCotizaciones, rentas: vRentas, inventario: vInventario, clientes: vClientes, reportes: vReportes, utilizacion: vUtilizacion, activos: vActivos };
+const vistas = { resumen: vResumen, crm: vCrm, cotizaciones: vCotizaciones, rentas: vRentas, inventario: vInventario, clientes: vClientes, reportes: vReportes, utilizacion: vUtilizacion, activos: vActivos };
 let vista = 'resumen';
 function ir(v) { vista = vistas[v] ? v : 'resumen'; location.hash = vista; $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === vista)); act(() => vistas[vista]()); }
 $$('#nav button').forEach(b => b.onclick = () => ir(b.dataset.v));
@@ -104,6 +104,9 @@ async function vResumen() {
       ${stat(mxn(d.ventasTotal), 'Ventas totales', 'ok')}${stat(mxn(d.ventasMes), 'Ventas del mes')}
       ${stat(mxn(d.porCobrar), 'Por cobrar', d.porCobrar > 0.5 ? 'bad' : '')}${stat(mxn(d.cobradoMes), 'Cobrado este mes', 'ok')}
     </div>
+    ${d.crm.contactar || d.crm.cobranza ? `<div class="card" style="margin-top:14px;border-left:4px solid var(--pink);display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <div class="grow" style="flex:1">${[d.crm.contactar ? `<b>${d.crm.contactar}</b> por contactar hoy` : '', d.crm.cobranza ? `<b style="color:var(--bad)">${mxn(d.crm.cobranzaMonto)}</b> por cobrar de equipo ya recogido (${d.crm.cobranza})` : ''].filter(Boolean).join(' · ')}</div>
+      <button class="btn small primary" id="irCrm">Ver en CRM</button></div>` : ''}
     <div id="grafVentas" style="margin-top:14px"></div>
     <div class="cols">
       <div class="card"><h3 style="margin-top:0">Por regresar</h3>${d.porRegresar.map(rowRenta).join('') || '<p class="muted">No hay rentas activas.</p>'}</div>
@@ -115,6 +118,7 @@ async function vResumen() {
         <div class="money">${t.disponibles}<span class="muted"> / ${t.total}</span></div></div>`).join('')}</div>
     </div>`;
   enlazarRentas($('#main'));
+  if ($('#irCrm')) $('#irCrm').onclick = () => { filtroCrm = 'hoy'; sucursalCrm = sucursalRes; ir('crm'); };
   $('#sucRes').onchange = e => { sucursalRes = e.target.value; refrescar(); };
   act(() => pintarGraficoVentas('#grafVentas', sucursalRes === 'todas' ? null : sucursalRes));
 }
