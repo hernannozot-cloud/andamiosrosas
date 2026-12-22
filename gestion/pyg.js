@@ -12,9 +12,11 @@ const { calcular } = require('./traslados');
 // Un concepto sin capturar en un mes se marca como "falta dato" (no como $0) y deja el EBITDA incompleto.
 // Los opcionales son para lo que no cabe en otro lado: si están vacíos no falta nada.
 const CATEGORIAS = [
-  { clave: 'meta', grupo: 'Publicidad', nombre: 'Meta (Facebook e Instagram)' },
-  { clave: 'google', grupo: 'Publicidad', nombre: 'Google Ads' },
-  { clave: 'otra_publicidad', grupo: 'Publicidad', nombre: 'Otra publicidad', opcional: true },
+  { clave: 'meta', grupo: 'Publicidad y redes', nombre: 'Meta (Facebook e Instagram)' },
+  { clave: 'google', grupo: 'Publicidad y redes', nombre: 'Google Ads' },
+  { clave: 'tiktok', grupo: 'Publicidad y redes', nombre: 'TikTok' },
+  { clave: 'community', grupo: 'Publicidad y redes', nombre: 'Community Manager' },
+  { clave: 'otra_publicidad', grupo: 'Publicidad y redes', nombre: 'Otra publicidad', opcional: true },
   { clave: 'camioneta', grupo: 'Operación', nombre: 'Camioneta: seguro, servicio, llantas y tenencia' },
   { clave: 'equipo', grupo: 'Operación', nombre: 'Mantenimiento de andamios' },
   { clave: 'limpieza', grupo: 'Operación', nombre: 'Artículos de limpieza' },
