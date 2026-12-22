@@ -190,6 +190,7 @@ async function abrirRenta(id) {
       <tr><td><b>Total</b></td><td class="r money">${mxn(r.total)}</td></tr>
       <tr><td>Pagado</td><td class="r money" style="color:var(--ok)">${mxn(r.pagado)}</td></tr>
       <tr><td><b>Saldo</b></td><td class="r money" style="color:${r.saldo > 0 ? 'var(--bad)' : 'var(--ok)'}">${mxn(r.saldo)}</td></tr></table>
+    ${r.estado !== 'cancelada' ? '<div id="traslado"></div>' : ''}
     <h3>Pagos</h3>
     ${r.pagos.map(p => `<div class="row" style="cursor:default"><div class="grow"><div class="t">${mxn(p.monto)} <span class="badge">${esc(p.tipo)}</span></div>
       <div class="s">${fecha(p.fecha)}${p.nota ? ' · ' + esc(p.nota) : ''}</div></div>
@@ -234,6 +235,7 @@ async function abrirRenta(id) {
       ${r.estado === 'apartada' || r.estado === 'activa' ? '<button class="btn danger" id="cancelar">Cancelar renta</button>' : ''}
     </div>`);
   const reabrir = () => { abrirRenta(id); refrescar(); };
+  if ($('#traslado', dlg)) seccionTraslado($('#traslado', dlg), 'r', id);
   // La primera vez se asigna el folio NS-####: al volver de la pestaña del PDF se refresca la ficha para mostrarlo.
   const nota = $('#notaServicio', dlg);
   if (nota && !r.nota_folio) nota.addEventListener('click', () => setTimeout(() => abrirRenta(id), 2500));
