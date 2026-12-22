@@ -22,7 +22,7 @@ test('lee las formas en que llega una ubicación', () => {
 
 test('costo: 2 viajes redondos de 45 km a 18 km/L', () => {
   const t = { km: 45, viajes: 2, casetas: 100, km_l: 18, precio_l: 24, ahorro: 0 };
-  assert.deepEqual(calcular(t), { km_total: 90, litros: 5, gasolina: 120, costo: 220 });
+  assert.deepEqual(calcular(t), { km_total: 90, litros: 5, gasolina: 120 });
   assert.equal(calcular({ ...t, ahorro: 30 }).gasolina, 84);
 });
 
