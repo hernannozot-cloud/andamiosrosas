@@ -12,6 +12,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { htmlCotizacion, htmlNotaServicio, generarPdf } = require('./cotizacion-pdf');
 const { migrarCrm, crearCrm } = require('./crm');
 const { migrarTraslados, crearTraslados } = require('./traslados');
+const { migrarPyg, crearPyg } = require('./pyg');
 
 require(path.join(__dirname, '..', 'sitio-web', 'logic.js')); // define globalThis.AR (tarifario)
 const AR = globalThis.AR;
@@ -172,6 +173,7 @@ if (!colsRentas.includes('facturada')) db.exec('ALTER TABLE rentas ADD COLUMN fa
 if (!colsRentas.includes('factura_folio')) db.exec('ALTER TABLE rentas ADD COLUMN factura_folio TEXT');
 migrarCrm(db); // apartado CRM: prospectos, historial de contactos y campos de seguimiento en cotizaciones
 migrarTraslados(db); // km, gasolina y casetas de cada entrega
+migrarPyg(db); // gastos capturados por mes para el P&L
 const FORMAS_PAGO = { efectivo: 'Efectivo', transferencia: 'Transferencia' };
 
 const all = (sql, ...p) => db.prepare(sql).all(...p);
@@ -1255,6 +1257,9 @@ crm.rutas(route);
 // ---------- Traslados (km y gasolina) ----------
 const traslados = crearTraslados({ all, get, run, tx, bad, HttpError });
 traslados.rutas(route);
+
+// ---------- P&L (ventas, gasolina, publicidad y otros gastos) ----------
+crearPyg({ all, get, run, hoy, bad, HttpError, todasRentas }).rutas(route);
 
 // ---------- Servidor HTTP ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',

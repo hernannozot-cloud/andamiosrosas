@@ -101,3 +101,9 @@ table.detalle tr.subtotal td { font-weight: 700; border-top: 1px solid var(--lin
 .mapa { height: 280px; border-radius: 10px; border: 1px solid var(--line); z-index: 0; }
 .opcion { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 6px; font: inherit; font-size: .85rem; cursor: pointer; }
 .opcion.on { border-color: var(--pink); background: #fdf1f6; }
+table.pyg td, table.pyg th { white-space: nowrap; } table.pyg td:first-child, table.pyg th:first-child { position: sticky; left: 0; background: #fff; }
+table.pyg tr.grupo td:first-child { background: #f6f3f8; } table.pyg tr.subtotal td:first-child { background: #fcfbfd; }
+table.pyg tfoot td { border-top: 0; }
+.falta { color: #8a5a00; font-size: .72rem; font-weight: 600; } table.pyg td[data-cat] { cursor: pointer; } table.pyg td[data-cat]:hover { background: #fff0cc; }
+@media (max-width: 640px) { table.pyg { min-width: 0; } table.pyg td:first-child, table.pyg th:first-child { white-space: normal; min-width: 118px; } table.pyg tr.grupo td:first-child { white-space: nowrap; } }
+details summary { cursor: pointer; color: var(--pink-dark); font-weight: 600; font-size: .9rem; }
