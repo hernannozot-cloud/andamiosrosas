@@ -45,7 +45,8 @@ async function vReportes() {
   const opciones = [['mes', 'Este mes'], ['mespasado', 'Mes pasado'], ['30', 'Últimos 30 días'], ['anio', 'Este año'], ['todo', 'Todo el tiempo']];
   $('#main').innerHTML = `<div class="toolbar"><h2 style="margin:0">Reportes de ventas</h2><span class="spacer"></span>
       <select id="sucRep" style="width:auto" title="Sucursal"><option value="todas" ${sucursalRep === 'todas' ? 'selected' : ''}>Total (Toluca + Ensenada)</option>${SUCURSALES.map(s => `<option value="${s}" ${s === sucursalRep ? 'selected' : ''}>Ventas ${s}</option>`).join('')}</select>
-      <select id="periodo" style="width:auto">${opciones.map(([k, n]) => `<option value="${k}" ${k === periodo ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <select id="periodo" style="width:auto">${opciones.map(([k, n]) => `<option value="${k}" ${k === periodo ? 'selected' : ''}>${n}</option>`).join('')}
+        <optgroup label="Elegir mes">${opcionesMes(d.meses, periodo)}</optgroup></select>
       <button class="btn" onclick="window.print()">Imprimir / PDF</button></div>
     <p class="muted"><b>${esc(nombreSuc)}</b> · ${periodo === 'todo' ? 'Todas las rentas' : `Rentas que inician entre ${fecha(desde)} y ${fecha(hasta)}`}${d.primera ? ` · primera renta ${fecha(d.primera)} · última ${fecha(d.ultima)}` : ''}</p>
     <div class="grid">${stat(d.rentas, 'Rentas')}${stat(mxn(d.facturado), 'Ventas Andamios Rosas (con IVA)')}${stat(mxn(d.cobrado), 'Cobrado a clientes', 'ok')}
