@@ -12,7 +12,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { htmlCotizacion, htmlNotaServicio, generarPdf } = require('./cotizacion-pdf');
 const { migrarCrm, crearCrm } = require('./crm');
 const { migrarTraslados, crearTraslados } = require('./traslados');
-const { migrarPyg, crearPyg } = require('./pyg');
+const { migrarPyg, crearPyg, casetasCobradas } = require('./pyg');
 
 require(path.join(__dirname, '..', 'sitio-web', 'logic.js')); // define globalThis.AR (tarifario)
 const AR = globalThis.AR;
@@ -583,7 +583,8 @@ function actualizarCotizacion(id, b) {
 // ---------- Reportes ----------
 // sucursal: 'Toluca' o 'Ensenada' para ver solo esa; vacío = total de las dos (y además el desglose por sucursal).
 function reportes(desde, hasta, sucursal = null) {
-  const enPeriodo = todasRentas().filter(r => r.estado !== 'cancelada' && r.fecha_inicio >= desde && r.fecha_inicio <= hasta);
+  const vigentes = todasRentas().filter(r => r.estado !== 'cancelada');
+  const enPeriodo = vigentes.filter(r => r.fecha_inicio >= desde && r.fecha_inicio <= hasta);
   const rentas = sucursal ? enPeriodo.filter(r => r.sucursal === sucursal) : enPeriodo;
   const fSuc = sucursal ? ' AND r.sucursal = ?' : '', pSuc = sucursal ? [sucursal] : [];
   const cobrado = get(`SELECT COALESCE(SUM(monto),0) s FROM pagos p JOIN rentas r ON r.id = p.renta_id WHERE r.estado != ? AND p.fecha BETWEEN ? AND ?${fSuc}`,
@@ -625,6 +626,7 @@ function reportes(desde, hasta, sucursal = null) {
   const orden = [...rentas].sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio) || a.id - b.id);
   return {
     desde, hasta, sucursal, porSucursal, convenio, rentas: rentas.length,
+    meses: [...new Set(vigentes.map(r => r.fecha_inicio.slice(0, 7)))].sort().reverse(), // para elegir un mes
     facturado, cobrado, clientes: suma(rentas, 'total'),
     iva: suma(rentas, 'venta_ar_iva'), sinIva: suma(rentas, 'venta_ar_sin_iva'),
     porCobrar: rentas.reduce((s, r) => s + Math.max(r.saldo, 0), 0),
@@ -919,7 +921,8 @@ route('PATCH', /^\/api\/clientes\/(\d+)$/, (ctx, id) => {
   return { ok: true };
 });
 
-route('GET', /^\/api\/rentas$/, () => todasRentas());
+// venta_pyg: lo que esa renta suma a las ventas del P&L (sin IVA, Ensenada al 60%, sin casetas cobradas aparte).
+route('GET', /^\/api\/rentas$/, () => todasRentas().map(r => ({ ...r, venta_pyg: r2(r.venta_ar_sin_iva - casetasCobradas(r)) })));
 route('GET', /^\/api\/rentas\/(\d+)$/, (ctx, id) => ({ ...rentaPorId(id), nota_enlace: enlaceNota(id) }));
 route('POST', /^\/api\/rentas$/, (ctx) => rentaPorId(crearRenta(ctx.body)));
 route('PATCH', /^\/api\/rentas\/(\d+)$/, (ctx, id) => {

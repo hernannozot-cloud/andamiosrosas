@@ -83,9 +83,9 @@ function badgeRenta(r) {
   return `<span class="badge ok">Faltan ${r.restantes} d</span>`;
 }
 const piezasTxt = r => [...r.grupos.map(g => `${g.cantidad} ${esc(g.tipo)}`), ...(r.conceptos || []).map(x => esc(x.concepto))].join(' · ');
-function rowRenta(r) {
+function rowRenta(r, conFechas = false) { // conFechas: agrega el periodo y el total (vista por mes)
   return `<div class="row" data-renta="${r.id}"><div class="grow"><div class="t">${esc(r.cliente_nombre)} <span class="muted">${esc(r.folio)}</span> ${badgeSuc(r.sucursal)}</div>
-    <div class="s">${piezasTxt(r)}</div></div><div style="text-align:right">${badgeRenta(r)}${r.facturada ? ' <span class="badge info">Factura</span>' : ''}
+    <div class="s">${conFechas ? `${fechaCorta(r.fecha_inicio)} → ${fechaCorta(r.fecha_fin)} · ${mxn(r.total)} · ` : ''}${piezasTxt(r)}</div></div><div style="text-align:right">${badgeRenta(r)}${r.facturada ? ' <span class="badge info">Factura</span>' : ''}
     ${r.saldo > 0 && r.estado !== 'cancelada' ? `<div class="money" style="color:var(--bad);font-size:.85rem">Debe ${mxn(r.saldo)}</div>` : ''}</div></div>`;
 }
 const enlazarRentas = root => $$('[data-renta]', root).forEach(el => el.onclick = () => abrirRenta(Number(el.dataset.renta)));
@@ -109,9 +109,9 @@ async function vResumen() {
       <button class="btn small primary" id="irCrm">Ver en CRM</button></div>` : ''}
     <div id="grafVentas" style="margin-top:14px"></div>
     <div class="cols">
-      <div class="card"><h3 style="margin-top:0">Por regresar</h3>${d.porRegresar.map(rowRenta).join('') || '<p class="muted">No hay rentas activas.</p>'}</div>
-      <div class="card"><h3 style="margin-top:0">Próximas entregas (apartadas)</h3>${d.proximas.map(rowRenta).join('') || '<p class="muted">Sin apartados.</p>'}
-        <h3>Saldos pendientes</h3>${d.conSaldo.map(rowRenta).join('') || '<p class="muted">Nadie te debe.</p>'}</div>
+      <div class="card"><h3 style="margin-top:0">Por regresar</h3>${d.porRegresar.map(r => rowRenta(r)).join('') || '<p class="muted">No hay rentas activas.</p>'}</div>
+      <div class="card"><h3 style="margin-top:0">Próximas entregas (apartadas)</h3>${d.proximas.map(r => rowRenta(r)).join('') || '<p class="muted">Sin apartados.</p>'}
+        <h3>Saldos pendientes</h3>${d.conSaldo.map(r => rowRenta(r)).join('') || '<p class="muted">Nadie te debe.</p>'}</div>
       <div class="card"><h3 style="margin-top:0">Disponibilidad hoy</h3>${d.tipos.map(t => `
         <div class="pick"><div class="grow"><div class="t">${esc(t.tipo)}</div>
         <div class="bar"><i style="width:${t.operativos ? Math.round(t.disponibles / t.operativos * 100) : 0}%"></i></div></div>
@@ -124,11 +124,22 @@ async function vResumen() {
 }
 
 // ---------- Rentas ----------
-let filtroRentas = 'activas', sucursalRentas = 'todas';
+let filtroRentas = 'activas', sucursalRentas = 'todas', mesRentas = ''; // mesRentas: 'AAAA-MM' de inicio; '' = todos
+// Opciones para elegir un mes, del más reciente al más viejo. El elegido siempre aparece, aunque ya no tenga rentas.
+const opcionesMes = (meses, elegido, texto = mesLargo) => [...new Set([...meses, ...(/^\d{4}-\d{2}$/.test(elegido) ? [elegido] : [])])].sort().reverse()
+  .map(m => `<option value="${m}" ${m === elegido ? 'selected' : ''}>${texto(m)}</option>`).join('');
 async function vRentas() {
   const todasR = await api('GET', '/api/rentas');
   // El filtro de sucursal aplica a todo el apartado: los conteos de cada estatus, la lista y la suma.
-  const rentas = sucursalRentas === 'todas' ? todasR : todasR.filter(r => (r.sucursal || 'Toluca') === sucursalRentas);
+  const deSucursal = sucursalRentas === 'todas' ? todasR : todasR.filter(r => (r.sucursal || 'Toluca') === sucursalRentas);
+  // Mes = el de inicio de la renta, igual que en Reportes y en el P&L. También aplica a los conteos, la lista y la suma.
+  const rentas = mesRentas ? deSucursal.filter(r => r.fecha_inicio.startsWith(mesRentas)) : deSucursal;
+  const porMes = {}; // las canceladas no cuentan
+  for (const r of deSucursal) porMes[r.fecha_inicio.slice(0, 7)] = (porMes[r.fecha_inicio.slice(0, 7)] || 0) + (r.estado === 'cancelada' ? 0 : 1);
+  const delMes = rentas.filter(r => r.estado !== 'cancelada'), sumaMes = k => delMes.reduce((t, r) => t + (Number(r[k]) || 0), 0);
+  const tarjetasMes = mesRentas ? `<div class="grid">${stat(delMes.length, `Rentas que inician en ${mesLargo(mesRentas)}`)}${stat(mxn(sumaMes('total')), 'Total a clientes (con IVA)')}
+      ${stat(mxn(sumaMes('venta_pyg')), 'Ventas sin IVA', 'ok')}</div>
+    <p class="muted" style="margin:8px 0 12px">Cada renta cuenta completa en el mes en que inicia, sin las canceladas. "Ventas sin IVA" usa la misma regla que el P&amp;L: de Ensenada solo tu 60% y sin casetas cobradas aparte.</p>` : '';
   const filtros = {
     activas: ['Activas', r => r.estado === 'activa'], apartadas: ['Apartadas', r => r.estado === 'apartada'],
     saldo: ['Con saldo', r => r.saldo > 0 && r.estado !== 'cancelada'], devueltas: ['Devueltas', r => r.estado === 'devuelta'],
@@ -147,11 +158,17 @@ async function vRentas() {
   $('#main').innerHTML = `
     <div class="toolbar"><h2 style="margin:0">Rentas</h2>
       <select id="sucRentas" style="width:auto" title="Sucursal"><option value="todas">Todas las sucursales</option>${SUCURSALES.map(s => `<option value="${s}" ${s === sucursalRentas ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <select id="mesRentas" style="width:auto" title="Mes de inicio de la renta"><option value="">Todos los meses</option>${opcionesMes(Object.keys(porMes), mesRentas, m => `${mesLargo(m)} (${porMes[m] || 0})`)}</select>
       <span class="spacer"></span><button id="nueva" class="btn primary">+ Nueva renta</button></div>
+    ${tarjetasMes}
     <div class="toolbar">${Object.entries(filtros).map(([k, [n]]) => `<button class="chip ${k === filtroRentas ? 'on' : ''}" data-f="${k}">${n} (${rentas.filter(filtros[k][1]).length})</button>`).join('')}</div>
-    <div class="card">${lista.length ? lista.map(rowRenta).join('') + sumaRentas : '<p class="muted">No hay rentas en esta vista.</p>'}</div>`;
+    <div class="card">${lista.length ? lista.map(r => rowRenta(r, !!mesRentas)).join('') + sumaRentas : '<p class="muted">No hay rentas en esta vista.</p>'}</div>`;
   $$('[data-f]').forEach(b => b.onclick = () => { filtroRentas = b.dataset.f; refrescar(); });
   $('#sucRentas').onchange = e => { sucursalRentas = e.target.value; refrescar(); };
+  $('#mesRentas').onchange = e => { // al elegir un mes se ven todas las de ese mes, no solo las activas; al quitarlo se vuelve a las activas
+    if (!mesRentas !== !e.target.value) filtroRentas = e.target.value ? 'todas' : 'activas';
+    mesRentas = e.target.value; refrescar();
+  };
   $('#nueva').onclick = () => act(nuevaRenta);
   enlazarRentas($('#main'));
 }
@@ -518,6 +535,7 @@ let periodo = 'todo';
 function rango(p) {
   const n = new Date(), y = n.getFullYear(), m = n.getMonth();
   const f = d => d.toLocaleDateString('en-CA');
+  if (/^\d{4}-\d{2}$/.test(p)) { const [a, b] = p.split('-').map(Number); return [`${p}-01`, f(new Date(a, b, 0))]; } // un mes elegido
   if (p === 'mes') return [f(new Date(y, m, 1)), f(new Date(y, m + 1, 0))];
   if (p === 'mespasado') return [f(new Date(y, m - 1, 1)), f(new Date(y, m, 0))];
   if (p === '30') return [f(new Date(n.getTime() - 29 * 86400000)), f(n)];
