@@ -19,14 +19,25 @@ async function vPyg() {
     return `<td class="r money"${v === null && !c.opcional ? abre : ''}>${v === null ? (c.opcional ? celda(0) : falta) : v === 0 ? mxn(0) : celda(v, true)}</td>`;
   }).join('')}</tr>`;
   const filaGas = `<tr><td>Gasolina de entregas</td>${cols.map(m => `<td class="r money">${m.entregas && !m.conGasolina ? falta : celda(m.gasolina, true)}${m.conGasolina && m.conGasolina < m.entregas ? `<div class="falta">${m.conGasolina} de ${m.entregas} rentas</div>` : ''}</td>`).join('')}</tr>`;
-  const grupos = [...new Set(d.categorias.map(c => c.grupo))].map(n => grupo(n) + (n === 'Operación' ? filaGas : '') + d.categorias.filter(c => c.grupo === n).map(filaCat).join('')).join('');
-  const incompleto = m => (m.completo ? '' : '<div class="falta">incompleto</div>');
+  const marca = '<div class="falta">incompleto</div>', incompleto = m => (m.completo ? '' : marca);
+  // Subtotal de lo capturado en el grupo; la gasolina va en Operación. Si no hay nada capturado, falta el dato.
+  const filaSubtotal = (n, cats) => `<tr class="subtotal"><td>Subtotal ${n.toLowerCase()}</td>${cols.map(m => {
+    const gas = n === 'Operación', montos = cats.map(c => m.categorias[c.clave]).filter(v => v !== null);
+    if (gas && m.conGasolina) montos.push(m.gasolina);
+    const faltan = cats.some(c => m.faltan.includes(c.clave)) || (gas && m.conGasolina < m.entregas);
+    const suma = Math.round(montos.reduce((s, v) => s + v, 0) * 100) / 100;
+    return `<td class="r money">${!montos.length && faltan ? falta : (montos.length && !suma ? mxn(0) : celda(suma, true)) + (faltan ? marca : '')}</td>`;
+  }).join('')}</tr>`;
+  const grupos = [...new Set(d.categorias.map(c => c.grupo))].map(n => {
+    const cats = d.categorias.filter(c => c.grupo === n);
+    return grupo(n) + (n === 'Operación' ? filaGas : '') + cats.map(filaCat).join('') + filaSubtotal(n, cats);
+  }).join('');
   const colorE = v => `style="color:${v < 0 ? 'var(--bad)' : 'var(--ok)'}"`;
   const tabla = `<div class="card tabla-scroll"><table class="detalle pyg"><thead><tr><th>Concepto</th>
       ${d.meses.map(m => `<th class="r">${etiquetaCubeta(m.mes, 'mes')}${m.mes === d.mesActual ? '<br>en curso' : ''}</th>`).join('')}<th class="r">Total ${d.anio}</th></tr></thead><tbody>
     ${grupo('Ventas sin IVA')}${fila('Toluca', m => m.toluca)}${fila('Ensenada <span class="muted">(tu 60%)</span>', m => m.ensenada)}
     ${t.casetas > 0 ? fila('Casetas cobradas aparte', m => m.casetas, { resta: true }) : ''}
-    ${fila('Ventas', m => m.ventas, { cls: 'subtotal' })}
+    ${fila('Subtotal ventas', m => m.ventas, { cls: 'subtotal' })}
     ${grupos}
     ${fila('Total de gastos', m => m.gastos, { resta: true, cls: 'subtotal' })}</tbody>
     <tfoot><tr><th>EBITDA</th>${cols.map(m => `<th class="r" ${m.completo || m.ebitda < 0 ? colorE(m.ebitda) : ''}>${mxn(m.ebitda)}${incompleto(m)}</th>`).join('')}</tr>
