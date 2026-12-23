@@ -50,11 +50,13 @@ async function vPyg() {
     t.faltan.length ? `<p style="margin:4px 0"><b>${t.faltan.length}</b> ${t.faltan.length === 1 ? 'concepto tiene' : 'conceptos tienen'} meses sin capturar.
       Toca "falta dato" en la tabla para llenarlo. Si no tienes ese gasto, captúralo en $0 y elige "Cada mes".</p>` : '',
   ].join('');
-  // Por concepto, de mayor a menor según lo que suma en el año (igual que la tabla); dentro de cada uno, también por monto.
-  const filaGasto = g => `<div class="row" data-gasto="${g.id}"><div class="grow"><div class="s">${mesLargo(g.mes)}${g.frecuencia === 'anual' ? ` · pago anual, ${mxn(g.monto / 12)} por mes` : g.frecuencia === 'mensual' ? (g.hasta ? ` a ${mesLargo(g.hasta)} · cada mes` : ' en adelante · cada mes') : ''}${g.nota ? ` · ${esc(g.nota)}` : ''}</div></div><div>${mxn(g.monto)}</div></div>`;
-  const gastosAgrupados = d.detalle.length ? d.categorias.map(c => ({ c, total: t.categorias[c.clave] || 0, lista: d.detalle.filter(g => g.categoria === c.clave) }))
-    .filter(x => x.lista.length).sort((a, b) => b.total - a.total)
-    .map(x => `<div class="grupo-gasto"><span>${esc(x.c.nombre)}</span><span class="money">${mxn(x.total)}</span></div>${x.lista.sort((a, b) => b.monto - a.monto || b.mes.localeCompare(a.mes)).map(filaGasto).join('')}`).join('')
+  // Por concepto, de mayor a menor según lo que pesa al mes: el promedio de los meses en que tuvo gasto (un pago anual cuenta entre 12).
+  const alMes = c => { const v = d.meses.map(m => m.categorias[c.clave]).filter(x => x > 0); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0; };
+  const pesoGasto = g => (g.frecuencia === 'anual' ? g.monto / 12 : g.monto), centavos = n => mxn(Math.round(n * 100) / 100);
+  const filaGasto = g => `<div class="row" data-gasto="${g.id}"><div class="grow"><div class="s">${mesLargo(g.mes)}${g.frecuencia === 'anual' ? ` · pago anual, ${centavos(g.monto / 12)} por mes` : g.frecuencia === 'mensual' ? (g.hasta ? ` a ${mesLargo(g.hasta)} · cada mes` : ' en adelante · cada mes') : ''}${g.nota ? ` · ${esc(g.nota)}` : ''}</div></div><div>${mxn(g.monto)}</div></div>`;
+  const gastosAgrupados = d.detalle.length ? d.categorias.map(c => ({ c, mes: alMes(c), lista: d.detalle.filter(g => g.categoria === c.clave) }))
+    .filter(x => x.lista.length).sort((a, b) => b.mes - a.mes)
+    .map(x => `<div class="grupo-gasto"><span>${esc(x.c.nombre)}</span><span class="money">${centavos(x.mes)} al mes<div class="muted" style="font-weight:400">${mxn(t.categorias[x.c.clave] || 0)} en ${d.anio}</div></span></div>${x.lista.sort((a, b) => pesoGasto(b) - pesoGasto(a) || b.mes.localeCompare(a.mes)).map(filaGasto).join('')}`).join('')
     : '<p class="muted">Aún no capturas gastos. La gasolina se toma sola de cada entrega.</p>';
   $('#main').innerHTML = `<div class="toolbar"><h2 style="margin:0">P&amp;L</h2><span class="spacer"></span>
       <select id="anioPyg" style="width:auto" title="Año">${d.anios.map(a => `<option ${a === d.anio ? 'selected' : ''}>${a}</option>`).join('')}</select>
@@ -64,7 +66,7 @@ async function vPyg() {
     <h3>Resultado por mes</h3>${d.meses.length ? tabla : '<div class="card"><p class="muted">Aún no hay ventas ni gastos en este año.</p></div>'}
     <p class="muted">Ventas = lo vendido, por mes de inicio de la renta, aunque falte cobrarlo. Las casetas que cobras aparte no cuentan si el concepto empieza con "Casetas".
       No incluye un pago por tu trabajo: el EBITDA es lo que queda antes de pagarte a ti, impuestos y compra de equipo.</p>
-    <h3>Gastos capturados <span class="muted">de mayor a menor, total de ${d.anio}</span></h3><div class="card">${gastosAgrupados}</div>`;
+    <h3>Gastos capturados <span class="muted">de mayor a menor por lo que pesan al mes</span></h3><div class="card">${gastosAgrupados}</div>`;
   $('#anioPyg').onchange = e => { anioPyg = e.target.value; refrescar(); };
   $('#nuevoGasto').onclick = () => formGasto(d, null);
   $$('[data-cat]').forEach(el => { el.onclick = () => formGasto(d, null, el.dataset.mes, el.dataset.cat); });

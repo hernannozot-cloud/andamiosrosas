@@ -107,4 +107,4 @@ table.pyg tfoot td { border-top: 0; }
 .falta { color: #8a5a00; font-size: .72rem; font-weight: 600; } table.pyg td[data-cat] { cursor: pointer; } table.pyg td[data-cat]:hover { background: #fff0cc; }
 @media (max-width: 640px) { table.pyg { min-width: 0; } table.pyg td:first-child, table.pyg th:first-child { white-space: normal; min-width: 118px; } table.pyg tr.grupo td:first-child { white-space: nowrap; } }
 details summary { cursor: pointer; color: var(--pink-dark); font-weight: 600; font-size: .9rem; }
-.grupo-gasto { display: flex; justify-content: space-between; gap: 10px; background: var(--bg); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-weight: 700; }
+.grupo-gasto .money { text-align: right; } .grupo-gasto { display: flex; justify-content: space-between; gap: 10px; background: var(--bg); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-weight: 700; }
