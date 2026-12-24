@@ -108,3 +108,6 @@ table.pyg tfoot td { border-top: 0; }
 @media (max-width: 640px) { table.pyg { min-width: 0; } table.pyg td:first-child, table.pyg th:first-child { white-space: normal; min-width: 118px; } table.pyg tr.grupo td:first-child { white-space: nowrap; } }
 details summary { cursor: pointer; color: var(--pink-dark); font-weight: 600; font-size: .9rem; }
 .grupo-gasto .money { text-align: right; } .grupo-gasto { display: flex; justify-content: space-between; gap: 10px; background: var(--bg); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-weight: 700; }
+.grupo-cli { display: flex; justify-content: space-between; gap: 10px; padding: 14px 0 6px; border-bottom: 2px solid var(--line); font-weight: 700; font-size: .85rem; color: var(--pink-dark); } .grupo-cli:first-child { padding-top: 0; }
+.pa-a { fill: var(--pink); } .pa-b { fill: #cfc8d8; } .leyenda .pa-a { color: var(--pink); } .leyenda .pa-b { color: #b3aabf; }
+.grafico .pa-corte { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; } .pa-toque { fill: transparent; cursor: pointer; } .pa-toque.on { fill: rgba(23, 12, 34, .07); }

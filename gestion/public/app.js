@@ -509,13 +509,21 @@ async function vClientes() {
   const cs = sucursalCli === 'todas' ? todosC
     : todosC.filter(c => (c.sucursales || []).includes(sucursalCli)).map(c => ({ ...c, ...c.porSucursal[sucursalCli] }));
   const sinSucursal = todosC.filter(c => !(c.sucursales || []).length).length;
+  const p = paretoClientes(cs);
+  const fila = c => `<div class="row" data-cli="${c.id}"><div class="grow"><div class="t">${c.lugar ? `<span class="muted">${c.lugar}.</span> ` : ''}${esc(c.nombre)} ${(c.sucursales || []).map(badgeSuc).join(' ')}</div>
+      <div class="s">${c.rentas} renta${c.rentas === 1 ? '' : 's'} · ${esc(c.telefono || 'Sin teléfono')}</div></div>
+      <div style="text-align:right"><div class="money">${mxn(c.venta)}</div>${c.lugar ? `<div class="s">${pct(c.pct)} · acum. ${pct(c.acumulado)}</div>` : ''}
+        ${Math.abs(c.total - c.venta) > 0.5 ? `<div class="s">Cliente paga ${mxn(c.total)}</div>` : ''}${c.saldo > 0 ? `<div class="money" style="color:var(--bad);font-size:.85rem">Debe ${mxn(c.saldo)}</div>` : ''}</div></div>`;
+  const grupo = (titulo, lista) => (lista.length ? `<div class="grupo-cli"><span>${titulo}</span><span>${lista.length} cliente${lista.length === 1 ? '' : 's'}</span></div>${lista.map(fila).join('')}` : '');
   $('#main').innerHTML = `<div class="toolbar"><h2 style="margin:0">Clientes</h2>
       <select id="sucCli" style="width:auto" title="Sucursal"><option value="todas">Todas las sucursales</option>${SUCURSALES.map(s => `<option value="${s}" ${s === sucursalCli ? 'selected' : ''}>${s}</option>`).join('')}</select>
       <span class="spacer"></span><button id="nuevoCliente" class="btn primary">+ Nuevo cliente</button></div>
     ${sucursalCli !== 'todas' && sinSucursal ? `<p class="muted">${sinSucursal} cliente${sinSucursal === 1 ? '' : 's'} sin rentas ni cotizaciones solo aparece${sinSucursal === 1 ? '' : 'n'} en "Todas las sucursales".</p>` : ''}
-    <div class="card">${cs.map(c => `<div class="row" data-cli="${c.id}"><div class="grow"><div class="t">${esc(c.nombre)} ${(c.sucursales || []).map(badgeSuc).join(' ')}</div>
-      <div class="s">${esc(c.telefono || 'Sin teléfono')} · ${c.rentas} renta${c.rentas === 1 ? '' : 's'}</div></div>
-      <div style="text-align:right"><div class="money">${mxn(c.total)}</div>${c.saldo > 0 ? `<div class="money" style="color:var(--bad);font-size:.85rem">Debe ${mxn(c.saldo)}</div>` : ''}</div></div>`).join('') || '<p class="muted">No hay clientes en esta vista.</p>'}</div>`;
+    <p class="muted">Venta sin IVA de todas las rentas no canceladas, igual que en el P&amp;L (Ensenada: solo tu 60%).</p>
+    <div class="card">${grupo(`Hacen el ${CORTE_PARETO}% de tus ventas`, p.principales)}${grupo('El resto de tus ventas', p.resto)}${grupo('Sin ventas todavía', p.sinVenta)
+      || (cs.length ? '' : '<p class="muted">No hay clientes en esta vista.</p>')}</div>
+    <div id="paretoCli" style="margin-top:14px"></div>`;
+  pintarPareto('#paretoCli', p);
   $('#sucCli').onchange = e => { sucursalCli = e.target.value; refrescar(); };
   const form = c => { abrirDlg(`${dlgHead(c ? 'Editar cliente' : 'Nuevo cliente')}<form id="fCli">
       <label>Nombre</label><input name="nombre" required value="${esc(c?.nombre || '')}">
@@ -548,6 +556,6 @@ let anchoPrevio = window.innerWidth, temporizadorRedibujo;
 window.addEventListener('resize', () => {
   clearTimeout(temporizadorRedibujo);
   temporizadorRedibujo = setTimeout(() => {
-    if (Math.abs(window.innerWidth - anchoPrevio) > 30 && ['resumen', 'cotizaciones', 'reportes', 'utilizacion'].includes(vista)) { anchoPrevio = window.innerWidth; refrescar(); }
+    if (Math.abs(window.innerWidth - anchoPrevio) > 30 && ['resumen', 'cotizaciones', 'reportes', 'utilizacion', 'clientes'].includes(vista)) { anchoPrevio = window.innerWidth; refrescar(); }
   }, 300);
 });
