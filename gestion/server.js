@@ -897,7 +897,8 @@ route('GET', /^\/api\/clientes$/, () => {
     if (!cotSuc.has(q.cliente_id)) cotSuc.set(q.cliente_id, new Set());
     cotSuc.get(q.cliente_id).add(q.sucursal || 'Toluca');
   }
-  const numeros = rs => ({ rentas: rs.length, total: rs.reduce((s, r) => s + r.total, 0), saldo: rs.reduce((s, r) => s + Math.max(r.saldo, 0), 0) });
+  // venta: la misma regla del P&L (sin IVA, Ensenada al 60%, sin casetas cobradas aparte). total: lo que paga el cliente.
+  const numeros = rs => ({ rentas: rs.length, venta: r2(rs.reduce((s, r) => s + r.venta_ar_sin_iva - casetasCobradas(r), 0)), total: rs.reduce((s, r) => s + r.total, 0), saldo: rs.reduce((s, r) => s + Math.max(r.saldo, 0), 0) });
   return all('SELECT * FROM clientes ORDER BY nombre COLLATE NOCASE').map(c => {
     const rs = rentas.filter(r => r.cliente_id === c.id);
     const sucursales = SUCURSALES.filter(s => rs.some(r => r.sucursal === s) || cotSuc.get(c.id)?.has(s));
