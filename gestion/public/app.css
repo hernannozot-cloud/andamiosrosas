@@ -111,3 +111,11 @@ details summary { cursor: pointer; color: var(--pink-dark); font-weight: 600; fo
 .grupo-cli { display: flex; justify-content: space-between; gap: 10px; padding: 14px 0 6px; border-bottom: 2px solid var(--line); font-weight: 700; font-size: .85rem; color: var(--pink-dark); } .grupo-cli:first-child { padding-top: 0; }
 .pa-a { fill: var(--pink); } .pa-b { fill: #cfc8d8; } .leyenda .pa-a { color: var(--pink); } .leyenda .pa-b { color: #b3aabf; }
 .grafico .pa-corte { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; } .pa-toque { fill: transparent; cursor: pointer; } .pa-toque.on { fill: rgba(23, 12, 34, .07); }
+.tc-b2b { background: #4b3b6b; color: #fff; } .tc-b2c { background: var(--pink); color: #fff; } .tc-nd { background: #cfc8d8; color: var(--dark); }
+.tc-badge { display: inline-block; font-size: .7rem; font-weight: 700; border-radius: 6px; padding: 1px 6px; vertical-align: 1px; }
+.tc-fila { margin-top: 10px; } .tc-cab { display: flex; justify-content: space-between; font-size: .85rem; margin-bottom: 4px; }
+.tc-barra { display: flex; gap: 2px; height: 28px; border-radius: 6px; overflow: hidden; background: var(--bg); } .tc-barra span { display: flex; align-items: center; justify-content: center; min-width: 3px; font-size: .78rem; font-weight: 700; overflow: hidden; }
+.tc-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; } .tc-datos .s, .tc-pend .s { font-size: .8rem; color: var(--muted); }
+.tc-nombre { font-size: .85rem; font-weight: 600; } .tc-nombre i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.tc-pend { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); } .tc-pend .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; } .tc-pend .t { font-weight: 600; }
+@media print { #tcLista { display: none; } .tc-barra span, .tc-nombre i, .tc-badge { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }

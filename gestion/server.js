@@ -168,6 +168,8 @@ if (!db.prepare('PRAGMA table_info(pagos)').all().some(c => c.name === 'forma'))
   db.exec("UPDATE pagos SET forma = 'transferencia' WHERE lower(COALESCE(nota, '')) LIKE '%transfer%'");
   db.exec("UPDATE pagos SET forma = 'efectivo' WHERE forma IS NULL AND lower(COALESCE(nota, '')) LIKE '%efectivo%'");
 }
+// Tipo de cliente: 'B2B' (empresa), 'B2C' (particular) o NULL (sin clasificar).
+if (!db.prepare('PRAGMA table_info(clientes)').all().some(c => c.name === 'tipo')) db.exec('ALTER TABLE clientes ADD COLUMN tipo TEXT');
 const colsRentas = db.prepare('PRAGMA table_info(rentas)').all().map(c => c.name);
 if (!colsRentas.includes('facturada')) db.exec('ALTER TABLE rentas ADD COLUMN facturada INTEGER NOT NULL DEFAULT 0');
 if (!colsRentas.includes('factura_folio')) db.exec('ALTER TABLE rentas ADD COLUMN factura_folio TEXT');
@@ -906,19 +908,24 @@ route('GET', /^\/api\/clientes$/, () => {
       porSucursal: Object.fromEntries(SUCURSALES.map(s => [s, numeros(rs.filter(r => r.sucursal === s))])) };
   });
 });
+const tipoCliente = t => {
+  if (t === null || t === '') return null;
+  if (!['B2B', 'B2C'].includes(t)) throw bad('Tipo de cliente inválido');
+  return t;
+};
 route('POST', /^\/api\/clientes$/, (ctx) => {
   const nombre = String(ctx.body.nombre || '').trim();
   if (!nombre) throw bad('El nombre es obligatorio');
-  return { id: Number(run('INSERT INTO clientes (nombre, telefono, direccion, notas) VALUES (?,?,?,?)', nombre,
-    String(ctx.body.telefono || '').trim() || null, ctx.body.direccion || null, ctx.body.notas || null).lastInsertRowid) };
+  return { id: Number(run('INSERT INTO clientes (nombre, telefono, direccion, notas, tipo) VALUES (?,?,?,?,?)', nombre,
+    String(ctx.body.telefono || '').trim() || null, ctx.body.direccion || null, ctx.body.notas || null, tipoCliente(ctx.body.tipo ?? null)).lastInsertRowid) };
 });
 route('PATCH', /^\/api\/clientes\/(\d+)$/, (ctx, id) => {
   const c = get('SELECT * FROM clientes WHERE id = ?', id);
   if (!c) throw new HttpError(404, 'Cliente no encontrado');
   const b = ctx.body, nombre = String(b.nombre ?? c.nombre).trim();
   if (!nombre) throw bad('El nombre es obligatorio');
-  run('UPDATE clientes SET nombre = ?, telefono = ?, direccion = ?, notas = ? WHERE id = ?', nombre,
-    b.telefono ?? c.telefono, b.direccion ?? c.direccion, b.notas ?? c.notas, id);
+  run('UPDATE clientes SET nombre = ?, telefono = ?, direccion = ?, notas = ?, tipo = ? WHERE id = ?', nombre,
+    b.telefono ?? c.telefono, b.direccion ?? c.direccion, b.notas ?? c.notas, b.tipo !== undefined ? tipoCliente(b.tipo) : c.tipo, id);
   return { ok: true };
 });
 

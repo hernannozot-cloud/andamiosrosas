@@ -510,7 +510,7 @@ async function vClientes() {
     : todosC.filter(c => (c.sucursales || []).includes(sucursalCli)).map(c => ({ ...c, ...c.porSucursal[sucursalCli] }));
   const sinSucursal = todosC.filter(c => !(c.sucursales || []).length).length;
   const p = paretoClientes(cs);
-  const fila = c => `<div class="row" data-cli="${c.id}"><div class="grow"><div class="t">${c.lugar ? `<span class="muted">${c.lugar}.</span> ` : ''}${esc(c.nombre)} ${(c.sucursales || []).map(badgeSuc).join(' ')}</div>
+  const fila = c => `<div class="row" data-cli="${c.id}"><div class="grow"><div class="t">${c.lugar ? `<span class="muted">${c.lugar}.</span> ` : ''}${esc(c.nombre)} ${badgeTipo(c.tipo)} ${(c.sucursales || []).map(badgeSuc).join(' ')}</div>
       <div class="s">${c.rentas} renta${c.rentas === 1 ? '' : 's'} · ${esc(c.telefono || 'Sin teléfono')}</div></div>
       <div style="text-align:right"><div class="money">${mxn(c.venta)}</div>${c.lugar ? `<div class="s">${pct(c.pct)} · acum. ${pct(c.acumulado)}</div>` : ''}
         ${Math.abs(c.total - c.venta) > 0.5 ? `<div class="s">Cliente paga ${mxn(c.total)}</div>` : ''}${c.saldo > 0 ? `<div class="money" style="color:var(--bad);font-size:.85rem">Debe ${mxn(c.saldo)}</div>` : ''}</div></div>`;
@@ -522,12 +522,15 @@ async function vClientes() {
     <p class="muted">Venta sin IVA de todas las rentas no canceladas, igual que en el P&amp;L (Ensenada: solo tu 60%).</p>
     <div class="card">${grupo(`Hacen el ${CORTE_PARETO}% de tus ventas`, p.principales)}${grupo('El resto de tus ventas', p.resto)}${grupo('Sin ventas todavía', p.sinVenta)
       || (cs.length ? '' : '<p class="muted">No hay clientes en esta vista.</p>')}</div>
-    <div id="paretoCli" style="margin-top:14px"></div>`;
+    <div id="paretoCli" style="margin-top:14px"></div>
+    <div id="tiposCli" style="margin-top:14px"></div>`;
   pintarPareto('#paretoCli', p);
+  pintarTiposCliente('#tiposCli', cs);
   $('#sucCli').onchange = e => { sucursalCli = e.target.value; refrescar(); };
   const form = c => { abrirDlg(`${dlgHead(c ? 'Editar cliente' : 'Nuevo cliente')}<form id="fCli">
       <label>Nombre</label><input name="nombre" required value="${esc(c?.nombre || '')}">
       <label>Teléfono / WhatsApp</label><input name="telefono" inputmode="tel" value="${esc(c?.telefono || '')}">
+      <label>Tipo de cliente</label><select name="tipo">${[['', 'Sin clasificar'], ['B2B', 'B2B · Empresa'], ['B2C', 'B2C · Particular']].map(([v, t]) => `<option value="${v}" ${v === (c?.tipo || '') ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <label>Dirección habitual</label><input name="direccion" value="${esc(c?.direccion || '')}">
       <label>Notas</label><textarea name="notas" rows="2">${esc(c?.notas || '')}</textarea>
       <div class="actions"><button class="btn primary" type="submit">Guardar</button></div></form>`);
