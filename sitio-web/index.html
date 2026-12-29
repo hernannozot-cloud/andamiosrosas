@@ -32,6 +32,7 @@ function gtag_report_conversion(url) {
 <title>Andamios Rosas — Renta de Andamios en Toluca y Ensenada, B.C.</title>
 <meta name="description" content="Renta de andamios en Toluca, Metepec, Zinacantepec, Lerma y Ensenada, B.C. (El Sauzal, Valle Verde, Valle Dorado, Chapultepec). Entrega e instalación sin costo. Cotiza al instante por WhatsApp.">
 <link rel="canonical" href="https://www.andamiosrosas.com/">
+<link rel="alternate" type="text/markdown" href="https://www.andamiosrosas.com/index.md">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Andamios Rosas">
 <meta property="og:locale" content="es_MX">
@@ -48,40 +49,226 @@ function gtag_report_conversion(url) {
 <meta name="twitter:image" content="https://www.andamiosrosas.com/assets/og-andamios-rosas.jpg">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "Andamios Rosas",
-  "alternateName": ["ANDAMIOS ROSAS", "Andamios Rosas Toluca y Ensenada"],
-  "url": "https://www.andamiosrosas.com/"
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "HomeAndConstructionBusiness",
-  "name": "Andamios Rosas",
-  "image": ["https://www.andamiosrosas.com/assets/og-andamios-rosas.jpg"],
-  "logo": "https://www.andamiosrosas.com/assets/logo.png",
-  "url": "https://www.andamiosrosas.com",
-  "telephone": "+52 55 3948 1162",
-  "email": "ventas@andamiosrosas.com",
-  "priceRange": "$$",
-  "description": "Renta de andamios tubulares y plegables con entrega e instalación sin costo en Toluca y municipios conurbados, y en Ensenada, Baja California y su zona conurbada.",
-  "areaServed": [
-    { "@type": "City", "name": "Toluca" },
-    { "@type": "City", "name": "Metepec" },
-    { "@type": "City", "name": "Zinacantepec" },
-    { "@type": "City", "name": "Lerma" },
-    { "@type": "City", "name": "San Mateo Atenco" },
-    { "@type": "City", "name": "Tenango de Arista" },
-    { "@type": "City", "name": "Ensenada" },
-    { "@type": "City", "name": "El Sauzal" },
-    { "@type": "City", "name": "Valle Verde" },
-    { "@type": "City", "name": "Valle Dorado" },
-    { "@type": "City", "name": "Chapultepec" }
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://www.andamiosrosas.com/#sitio",
+      "name": "Andamios Rosas",
+      "alternateName": [
+        "ANDAMIOS ROSAS",
+        "Andamios Rosas Toluca y Ensenada"
+      ],
+      "url": "https://www.andamiosrosas.com/",
+      "inLanguage": "es-MX",
+      "publisher": {
+        "@id": "https://www.andamiosrosas.com/#negocio"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://www.andamiosrosas.com/",
+      "url": "https://www.andamiosrosas.com/",
+      "name": "Andamios Rosas — Renta de Andamios en Toluca y Ensenada, B.C.",
+      "isPartOf": {
+        "@id": "https://www.andamiosrosas.com/#sitio"
+      },
+      "about": {
+        "@id": "https://www.andamiosrosas.com/#negocio"
+      },
+      "inLanguage": "es-MX"
+    },
+    {
+      "@type": [
+        "LocalBusiness",
+        "HomeAndConstructionBusiness"
+      ],
+      "@id": "https://www.andamiosrosas.com/#negocio",
+      "name": "Andamios Rosas",
+      "url": "https://www.andamiosrosas.com/",
+      "image": [
+        "https://www.andamiosrosas.com/assets/og-andamios-rosas.jpg"
+      ],
+      "logo": "https://www.andamiosrosas.com/assets/logo.png",
+      "telephone": "+52 55 3948 1162",
+      "email": "ventas@andamiosrosas.com",
+      "priceRange": "$$",
+      "description": "Renta de andamios tubulares y plegables con entrega e instalación sin costo en Toluca y municipios conurbados, y en Ensenada, Baja California y sus alrededores (en Valle de Guadalupe el traslado tiene costo).",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Toluca",
+        "addressRegion": "Estado de México",
+        "addressCountry": "MX"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "sales",
+        "telephone": "+52 55 3948 1162",
+        "email": "ventas@andamiosrosas.com",
+        "url": "https://www.andamiosrosas.com/contacto.html",
+        "availableLanguage": "es"
+      },
+      "sameAs": [
+        "https://www.facebook.com/profile.php?id=61593414393217",
+        "https://www.instagram.com/andamiosrosas"
+      ],
+      "areaServed": [
+        {
+          "@type": "City",
+          "name": "Toluca"
+        },
+        {
+          "@type": "City",
+          "name": "Metepec"
+        },
+        {
+          "@type": "City",
+          "name": "Zinacantepec"
+        },
+        {
+          "@type": "City",
+          "name": "Lerma"
+        },
+        {
+          "@type": "City",
+          "name": "San Mateo Atenco"
+        },
+        {
+          "@type": "City",
+          "name": "Tenango de Arista"
+        },
+        {
+          "@type": "City",
+          "name": "Ensenada"
+        },
+        {
+          "@type": "City",
+          "name": "El Sauzal"
+        },
+        {
+          "@type": "City",
+          "name": "Valle Verde"
+        },
+        {
+          "@type": "City",
+          "name": "Valle Dorado"
+        },
+        {
+          "@type": "City",
+          "name": "Chapultepec"
+        },
+        {
+          "@type": "City",
+          "name": "Valle de Guadalupe"
+        }
+      ],
+      "hasOfferCatalog": {
+        "@id": "https://www.andamiosrosas.com/#catalogo-renta"
+      }
+    },
+    {
+      "@type": "Service",
+      "@id": "https://www.andamiosrosas.com/#servicio-renta",
+      "name": "Renta de andamios",
+      "serviceType": "Renta de andamios con entrega e instalación",
+      "provider": {
+        "@id": "https://www.andamiosrosas.com/#negocio"
+      },
+      "areaServed": [
+        {
+          "@type": "AdministrativeArea",
+          "name": "Valle de Toluca, Estado de México"
+        },
+        {
+          "@type": "City",
+          "name": "Ensenada, Baja California"
+        }
+      ],
+      "termsOfService": "https://www.andamiosrosas.com/terminos.html",
+      "hasOfferCatalog": {
+        "@id": "https://www.andamiosrosas.com/#catalogo-renta"
+      }
+    },
+    {
+      "@type": "OfferCatalog",
+      "@id": "https://www.andamiosrosas.com/#catalogo-renta",
+      "name": "Andamios y accesorios en renta",
+      "itemListElement": [
+        {
+          "@type": "Offer",
+          "businessFunction": "http://purl.org/goodrelations/v1#LeaseOut",
+          "itemOffered": {
+            "@type": "Product",
+            "name": "Andamio Plegable",
+            "description": "Andamio compacto para casas, establecimientos pequeños, banquetas y áreas angostas. Incluye 2 plataformas de trabajo.",
+            "image": "https://www.andamiosrosas.com/assets/productos/plegable.jpg"
+          }
+        },
+        {
+          "@type": "Offer",
+          "businessFunction": "http://purl.org/goodrelations/v1#LeaseOut",
+          "itemOffered": {
+            "@type": "Product",
+            "name": "Andamio Estándar",
+            "description": "Andamio versátil para construcción y proyectos que necesitan margen de maniobra. Incluye 2 plataformas de trabajo.",
+            "image": "https://www.andamiosrosas.com/assets/productos/estandar.jpg"
+          }
+        },
+        {
+          "@type": "Offer",
+          "businessFunction": "http://purl.org/goodrelations/v1#LeaseOut",
+          "itemOffered": {
+            "@type": "Product",
+            "name": "Llantas para andamio",
+            "description": "Juego de 4 ruedas giratorias con freno.",
+            "image": "https://www.andamiosrosas.com/assets/productos/llantas.jpg"
+          }
+        },
+        {
+          "@type": "Offer",
+          "businessFunction": "http://purl.org/goodrelations/v1#LeaseOut",
+          "itemOffered": {
+            "@type": "Product",
+            "name": "Niveladores para andamio",
+            "description": "Juego de 4 bases ajustables para superficies irregulares.",
+            "image": "https://www.andamiosrosas.com/assets/productos/niveladores.jpg"
+          }
+        },
+        {
+          "@type": "Offer",
+          "businessFunction": "http://purl.org/goodrelations/v1#LeaseOut",
+          "itemOffered": {
+            "@type": "Product",
+            "name": "Escalera para Andamio Plegable",
+            "description": "Escalera para subir y bajar dentro del andamio plegable.",
+            "image": "https://www.andamiosrosas.com/assets/productos/escalera.jpg"
+          }
+        },
+        {
+          "@type": "Offer",
+          "businessFunction": "http://purl.org/goodrelations/v1#LeaseOut",
+          "itemOffered": {
+            "@type": "Product",
+            "name": "Escalera para Andamio Estándar",
+            "description": "Escalera para subir y bajar dentro del andamio estándar.",
+            "image": "https://www.andamiosrosas.com/assets/productos/escalera-tradicional.jpg"
+          }
+        },
+        {
+          "@type": "Offer",
+          "businessFunction": "http://purl.org/goodrelations/v1#LeaseOut",
+          "itemOffered": {
+            "@type": "Product",
+            "name": "Charola de Trabajo",
+            "description": "Charola para tener a la mano herramientas y pintura.",
+            "image": "https://www.andamiosrosas.com/assets/productos/charola.jpg"
+          }
+        }
+      ]
+    }
   ]
 }
 </script>
@@ -111,7 +298,7 @@ function gtag_report_conversion(url) {
       <div>
         <span class="hero-tag">Toluca, Edomex · Ensenada, B.C.</span>
         <h1>Renta de <span>andamios</span> rápida y segura para tu obra o proyecto</h1>
-        <p>Andamios certificados. Entrega e instalación sin costo en Toluca, Metepec, Zinacantepec, Lerma, San Mateo Atenco, Tenango y zona conurbada, y en Ensenada, B.C. y su zona conurbada. Obtén tu cotización en segundos.</p>
+        <p>Andamios certificados. Entrega e instalación sin costo en Toluca, Metepec, Zinacantepec, Lerma, San Mateo Atenco, Tenango y zona conurbada, y en Ensenada, B.C. y sus alrededores (El Sauzal, Valle Verde y Valle Dorado). Obtén tu cotización en segundos.</p>
         <div class="hero-actions">
           <a href="https://wa.me/525539481162?text=Hola%2C%20quiero%20cotizar%20la%20renta%20de%20un%20andamio" class="btn btn-wa" target="_blank" rel="noopener" onclick="gtag_report_conversion();">Cotizar por WhatsApp</a>
           <a href="#catalogo" class="btn btn-outline">Ver catálogo</a>
@@ -229,7 +416,7 @@ function gtag_report_conversion(url) {
       <div class="section-head">
         <div class="eyebrow">Para tu casa o negocio</div>
         <h2>Andamios no son solo para constructores</h2>
-        <p>Si vas a pintar, remodelar o arreglar algo en altura, un andamio te da una plataforma estable para trabajar con las dos manos libres. No necesitas experiencia: nosotros te lo llevamos y te lo dejamos 100% armado, sin costo de entrega ni instalación en Toluca, en Ensenada y en sus zonas conurbadas.</p>
+        <p>Si vas a pintar, remodelar o arreglar algo en altura, un andamio te da una plataforma estable para trabajar con las dos manos libres. No necesitas experiencia: nosotros te lo llevamos y te lo dejamos 100% armado, sin costo de entrega ni instalación en Toluca y su zona conurbada, y en Ensenada y sus alrededores cercanos.</p>
       </div>
       <div class="catalog-grid">
 
@@ -368,7 +555,7 @@ function gtag_report_conversion(url) {
       </div>
 
       <h3 style="margin:40px 0 16px; font-size:1.25rem;">Ensenada, Baja California</h3>
-      <p style="margin:0 0 16px; color:#5a4f61;">Ensenada y su zona conurbada, con entrega e instalación sin costo.</p>
+      <p style="margin:0 0 16px; color:#5a4f61;">Ensenada y sus alrededores: entrega e instalación sin costo en la ciudad, El Sauzal, Valle Verde, Valle Dorado y Chapultepec. En Valle de Guadalupe el traslado tiene costo.</p>
       <div class="catalog-grid">
 
         <div class="card">
@@ -401,6 +588,12 @@ function gtag_report_conversion(url) {
           <p>Servicio para casas y obras en la colonia y sus zonas cercanas.</p>
         </div>
 
+        <div class="card">
+          <div class="card-icon">📍</div>
+          <h3>Valle de Guadalupe</h3>
+          <p>Cobertura para eventos, viñedos y obras. El traslado, armado y recolección tienen costo de logística, que te cotizamos por WhatsApp.</p>
+        </div>
+
       </div>
       <p style="margin-top:24px; text-align:center; color:#5a4f61;">¿No ves tu municipio o colonia? Escríbenos por WhatsApp y te decimos si te cubrimos y cuánto sería el traslado.</p>
     </div>
@@ -417,7 +610,7 @@ function gtag_report_conversion(url) {
 
       <ul class="quote-checklist">
         <li><span class="dot">✓</span> Respuesta el mismo día hábil</li>
-        <li><span class="dot">✓</span> Entrega en Toluca y en Ensenada, B.C., con sus zonas conurbadas</li>
+        <li><span class="dot">✓</span> Entrega en Toluca y en Ensenada, B.C., y sus alrededores</li>
         <li><span class="dot">✓</span> Equipo revisado antes de cada entrega</li>
         <li><span class="dot">✓</span> Sin compromiso de compra</li>
       </ul>
@@ -554,6 +747,11 @@ function gtag_report_conversion(url) {
           <h3>Email</h3>
           <p>ventas@andamiosrosas.com</p>
         </a>
+        <a class="contact-card" href="https://g.page/r/CTsUrA77i8dVEBM/review" target="_blank" rel="noopener">
+          <div class="icon">⭐</div>
+          <h3>Déjanos tu reseña</h3>
+          <p>Cuéntanos tu experiencia en Google</p>
+        </a>
       </div>
     </div>
   </section>
@@ -569,7 +767,10 @@ function gtag_report_conversion(url) {
       <li><a href="#como-funciona">Cómo funciona</a></li>
       <li><a href="#cobertura">Zonas de cobertura</a></li>
       <li><a href="#cotizar">Cotizar</a></li>
-      <li><a href="#contacto">Contacto</a></li>
+      <li><a href="nosotros.html">Sobre nosotros</a></li>
+      <li><a href="contacto.html">Contacto</a></li>
+      <li><a href="terminos.html">Términos y condiciones</a></li>
+      <li><a href="privacidad.html">Aviso de privacidad</a></li>
     </ul>
   </div>
   <div class="foot-bottom">
@@ -610,6 +811,7 @@ function gtag_report_conversion(url) {
         <button type="submit" class="btn btn-primary">Enviar por WhatsApp</button>
       </div>
     </form>
+    <p class="modal-sub" style="margin: 16px 0 0; text-align: center;">¿Quedaste contento? <a href="https://g.page/r/CTsUrA77i8dVEBM/review" target="_blank" rel="noopener">Déjanos también tu reseña en Google</a></p>
   </div>
 </div>
 
@@ -623,6 +825,7 @@ function gtag_report_conversion(url) {
 <div class="toast" id="toast"></div>
 
 <script src="logic.js?v=6"></script>
-<script src="script.js?v=26"></script>
+<script src="script.js?v=27"></script>
+<script src="webmcp.js?v=1"></script>
 </body>
 </html>

@@ -2,11 +2,28 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://www.andamiosrosas.com/</loc>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://www.andamiosrosas.com/assets/og-andamios-rosas.jpg</image:loc>
       <image:caption>Torre de andamio rosa de Andamios Rosas en obra</image:caption>
     </image:image>
+  </url>
+  <url>
+    <loc>https://www.andamiosrosas.com/nosotros.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.andamiosrosas.com/contacto.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.andamiosrosas.com/terminos.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.andamiosrosas.com/privacidad.html</loc>
+    <lastmod>2026-12-29</lastmod>
   </url>
 </urlset>

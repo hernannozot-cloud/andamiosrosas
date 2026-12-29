@@ -176,7 +176,8 @@ function calcularTotal() {
     quoteTotalAccesorios.hidden = true;
   }
 
-  // Toluca o Ensenada (y sus zonas conurbadas): traslado, armado, desmontaje y recolección sin costo
+  // Toluca o Ensenada (y sus alrededores cercanos): traslado, armado, desmontaje y recolección sin costo.
+  // Fuera de esas zonas (p. ej. Valle de Guadalupe) se cotiza el costo logístico.
   const dentroDeZona = !!(zonaCoords && zonaEntregaGratis(zonaCoords.lat, zonaCoords.lon));
 
   if (dentroDeZona) {
@@ -252,7 +253,7 @@ zonaInput.addEventListener('input', () => {
 
     // Soft bias toward the zone being typed (viewbox) without excluding matches elsewhere (bounded=0):
     // Ensenada, B.C. si el texto la menciona; Estado de México + CDMX en los demás casos.
-    const viewbox = /ensenada|sauzal|valle verde|valle dorado|chapultepec|baja california|maneadero|\bb\.?\s?c\.?\b/i.test(normalizarTexto(query))
+    const viewbox = /ensenada|sauzal|valle verde|valle dorado|valle de guadalupe|chapultepec|baja california|maneadero|\bb\.?\s?c\.?\b/i.test(normalizarTexto(query))
       ? '-117.20,32.30,-115.90,31.50'
       : '-100.60,20.29,-98.85,18.35';
     const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=mx&limit=5&addressdetails=0&accept-language=es&viewbox=${viewbox}&bounded=0&q=${encodeURIComponent(query)}`;

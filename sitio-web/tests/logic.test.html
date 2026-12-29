@@ -55,6 +55,7 @@
   assertEqual((AR.zonaEntregaGratis(31.8667, -116.5963) || {}).nombre, 'Ensenada', 'zonaEntregaGratis: el centro de Ensenada es zona gratis');
   assertEqual((AR.zonaEntregaGratis(31.8833, -116.6833) || {}).nombre, 'Ensenada', 'zonaEntregaGratis: El Sauzal queda dentro de la zona de Ensenada');
   assertEqual((AR.zonaEntregaGratis(31.8139, -116.5311) || {}).nombre, 'Ensenada', 'zonaEntregaGratis: Valle Dorado queda dentro de la zona de Ensenada');
+  assertEqual(AR.zonaEntregaGratis(32.0833, -116.6167), null, 'zonaEntregaGratis: Valle de Guadalupe queda fuera (lleva costo logístico)');
   assertEqual(AR.zonaEntregaGratis(32.5149, -117.0382), null, 'zonaEntregaGratis: Tijuana queda fuera');
   assertEqual(AR.zonaEntregaGratis(19.4326, -99.1332), null, 'zonaEntregaGratis: CDMX queda fuera');
 
