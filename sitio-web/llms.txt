@@ -1,0 +1,23 @@
+# Andamios Rosas
+
+> Renta de andamios plegables y estándar con entrega, instalación y recolección en el Valle de Toluca (Estado de México) y en Ensenada (Baja California), México. Renta desde 1 día, por semanas o por meses. Se cotiza en el sitio o por WhatsApp.
+
+- Contacto: WhatsApp +52 55 3948 1162, ventas@andamiosrosas.com
+- Entrega e instalación sin costo en Toluca, Metepec, Zinacantepec, Lerma, San Mateo Atenco y Tenango, y en Ensenada (ciudad, El Sauzal, Valle Verde, Valle Dorado y Chapultepec). En Valle de Guadalupe el traslado tiene costo.
+- Los precios dependen de la cantidad de andamios, los días y la zona. Para un estimado usa el cotizador del sitio o la herramienta `estimar_renta` del servidor MCP. Andamios Rosas confirma el precio final y la disponibilidad.
+
+## Páginas
+
+- [Inicio](https://www.andamiosrosas.com/index.md): catálogo, accesorios, proceso de renta y zonas de cobertura
+- [Sobre nosotros](https://www.andamiosrosas.com/nosotros.md): qué hacemos y dónde
+- [Contacto](https://www.andamiosrosas.com/contacto.md): medios de contacto y qué datos enviar para cotizar
+- [Términos y condiciones](https://www.andamiosrosas.com/terminos.md): condiciones de la renta y del uso del equipo
+- [Aviso de privacidad](https://www.andamiosrosas.com/privacidad.md): datos que se piden y para qué
+
+## Para agentes
+
+- [Servidor MCP](https://www.andamiosrosas.com/.well-known/mcp/server-card.json): catálogo, cobertura y estimado de renta, solo lectura y sin autenticación (Streamable HTTP en https://www.andamiosrosas.com/mcp.php)
+
+## Optional
+
+- [Sitemap](https://www.andamiosrosas.com/sitemap.xml)

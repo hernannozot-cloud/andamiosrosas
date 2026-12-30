@@ -1,0 +1,56 @@
+{
+  "tools": [
+    {
+      "name": "consultar_catalogo",
+      "title": "Consultar catálogo",
+      "description": "Devuelve los tipos de andamio y los accesorios que renta Andamios Rosas, con su uso recomendado y los datos de contacto. Úsala para elegir el equipo antes de estimar una renta.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+    },
+    {
+      "name": "consultar_cobertura",
+      "title": "Consultar cobertura",
+      "description": "Indica si Andamios Rosas entrega en una zona de México, si la entrega y la instalación tienen costo, y la renta mínima en días.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "zona": { "type": "string", "minLength": 3, "maxLength": 200, "description": "Colonia, municipio y estado de entrega. Ejemplo: 'Metepec, Estado de México'." }
+        },
+        "required": ["zona"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+    },
+    {
+      "name": "estimar_renta",
+      "title": "Estimar renta",
+      "description": "Calcula el costo estimado en pesos mexicanos (MXN) de rentar andamios y accesorios, con subtotal, IVA y total, y devuelve un enlace de WhatsApp con la solicitud ya escrita. No envía nada ni reserva equipo: la persona decide si abre el enlace y manda el mensaje.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "andamios_plegables": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Cantidad de andamios plegables." },
+          "andamios_estandar": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Cantidad de andamios estándar." },
+          "dias": { "type": "integer", "minimum": 1, "maximum": 365, "description": "Días de renta." },
+          "zona": { "type": "string", "minLength": 3, "maxLength": 200, "description": "Colonia, municipio y estado de entrega." },
+          "accesorios": {
+            "type": "array",
+            "maxItems": 5,
+            "description": "Accesorios opcionales.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "nombre": { "type": "string", "enum": ["Llantas (juego de 4)", "Niveladores (juego de 4)", "Escalera para Andamio Plegable", "Escalera para Andamio Estándar", "Charola de Trabajo"] },
+                "cantidad": { "type": "integer", "minimum": 1, "maximum": 100 }
+              },
+              "required": ["nombre", "cantidad"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["dias", "zona"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+    }
+  ]
+}

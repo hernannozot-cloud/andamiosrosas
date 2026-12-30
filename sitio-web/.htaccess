@@ -1,0 +1,30 @@
+# Tipos de archivo para agentes
+AddDefaultCharset UTF-8
+<IfModule mod_mime.c>
+  AddType text/markdown .md
+  AddType text/plain .txt
+</IfModule>
+
+# Markdown cuando el agente lo pide con "Accept: text/markdown"
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP_ACCEPT} text/markdown [NC]
+  RewriteRule ^(index\.html)?$ index.md [L]
+  RewriteCond %{HTTP_ACCEPT} text/markdown [NC]
+  RewriteRule ^(nosotros|contacto|terminos|privacidad)\.html$ $1.md [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Recursos para agentes (RFC 8288). Sin comillas internas: LiteSpeed deja las barras de \" en el encabezado.
+  <FilesMatch "\.(html|md)$">
+    Header set Link "</llms.txt>; rel=describedby, </index.md>; rel=alternate, </sitemap.xml>; rel=sitemap, </.well-known/mcp/server-card.json>; rel=service-desc"
+    Header append Vary Accept
+  </FilesMatch>
+  # La Server Card debe poder leerse desde otros dominios
+  <FilesMatch "^server-card\.json$">
+    Header set Access-Control-Allow-Origin "*"
+    Header set Access-Control-Allow-Methods "GET"
+    Header set Access-Control-Allow-Headers "Content-Type"
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+</IfModule>

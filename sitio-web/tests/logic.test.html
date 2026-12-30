@@ -55,6 +55,7 @@
   assertEqual((AR.zonaEntregaGratis(31.8667, -116.5963) || {}).nombre, 'Ensenada', 'zonaEntregaGratis: el centro de Ensenada es zona gratis');
   assertEqual((AR.zonaEntregaGratis(31.8833, -116.6833) || {}).nombre, 'Ensenada', 'zonaEntregaGratis: El Sauzal queda dentro de la zona de Ensenada');
   assertEqual((AR.zonaEntregaGratis(31.8139, -116.5311) || {}).nombre, 'Ensenada', 'zonaEntregaGratis: Valle Dorado queda dentro de la zona de Ensenada');
+  assertEqual(AR.zonaEntregaGratis(32.0833, -116.6167), null, 'zonaEntregaGratis: Valle de Guadalupe queda fuera (lleva costo logístico)');
   assertEqual(AR.zonaEntregaGratis(32.5149, -117.0382), null, 'zonaEntregaGratis: Tijuana queda fuera');
   assertEqual(AR.zonaEntregaGratis(19.4326, -99.1332), null, 'zonaEntregaGratis: CDMX queda fuera');
 
@@ -100,6 +101,11 @@
   const noSube = AR.TARIFAS_ANDAMIO.every((fila, i) =>
     fila.every((p, j) => (j === 0 || p <= fila[j - 1]) && (i === 0 || p <= AR.TARIFAS_ANDAMIO[i - 1][j])));
   assertTrue(noSube, 'TARIFAS_ANDAMIO nunca sube al aumentar días ni cantidad de andamios');
+
+  // desgloseIVA
+  assertEqual(AR.desgloseIVA(2205).iva, 352.8, 'desgloseIVA: IVA de $2,205');
+  assertEqual(AR.desgloseIVA(2205).total, 2557.8, 'desgloseIVA: total de $2,205 con IVA');
+  assertEqual(AR.formatoCentavos(2557.8).replace(/\s/g, ''), '$2,557.80', 'formatoCentavos muestra dos decimales');
 
   // normalizarTelefonoE164
   assertEqual(AR.normalizarTelefonoE164('722 000 0000'), '+527220000000', 'normalizarTelefonoE164 formats a 10-digit local number to E.164');

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
+  "name": "com.andamiosrosas/cotizador",
+  "version": "1.0.0",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "andamios-rosas",
+    "title": "Andamios Rosas",
+    "version": "1.0.0"
+  },
+  "description": "Catálogo, zonas de cobertura y estimados de renta de andamios en Toluca y Ensenada, México. Solo lectura.",
+  "iconUrl": "https://www.andamiosrosas.com/assets/favicon.png",
+  "documentationUrl": "https://www.andamiosrosas.com/llms.txt",
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://www.andamiosrosas.com/mcp.php"
+  },
+  "remotes": [
+    { "type": "streamable-http", "url": "https://www.andamiosrosas.com/mcp.php" }
+  ],
+  "capabilities": { "tools": {} },
+  "authentication": { "required": false, "schemes": [] },
+  "tools": ["dynamic"]
+}

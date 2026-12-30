@@ -38,7 +38,7 @@ document.querySelectorAll('a[href*="wa.me/"]').forEach(a => {
     a.href = u.toString();
   } catch (e) {}
 });
-const { zonaEntregaGratis, precioAndamioPorDia, formatoMXN, normalizarTelefonoE164 } = AR;
+const { zonaEntregaGratis, precioAndamioPorDia, formatoMXN, formatoCentavos, desgloseIVA, IVA_PCT, normalizarTelefonoE164 } = AR;
 
 // Zonas mas alejadas: por costo/logistica de entrega se maneja un minimo de
 // dias de renta mas alto que el general (DIAS_MINIMOS).
@@ -106,6 +106,7 @@ const toast = document.getElementById('toast');
 const quoteTotalBox = document.getElementById('quoteTotal');
 const quoteTotalAmount = document.getElementById('quoteTotalAmount');
 const quoteTotalDetail = document.getElementById('quoteTotalDetail');
+const quoteTotalIva = document.getElementById('quoteTotalIva');
 const quoteTotalDelivery = document.getElementById('quoteTotalDelivery');
 const quoteTotalAccesorios = document.getElementById('quoteTotalAccesorios');
 const qtyInputs = [...document.querySelectorAll('.andamio-qty')];
@@ -163,9 +164,10 @@ function calcularTotal() {
   const precioAndamio = precioAndamioPorDia(dias, totalCantidad);
   const totalAndamios = precioAndamio * totalCantidad * dias;
   const totalAccesorios = accesorios.reduce((sum, a) => sum + a.precio * a.cantidad * dias, 0);
-  const total = totalAndamios + totalAccesorios;
+  const importe = desgloseIVA(totalAndamios + totalAccesorios);
 
-  quoteTotalAmount.textContent = formatoMXN(total);
+  quoteTotalAmount.textContent = formatoCentavos(importe.total);
+  quoteTotalIva.textContent = `Subtotal ${formatoCentavos(importe.subtotal)} + IVA (${IVA_PCT}%) ${formatoCentavos(importe.iva)}`;
   quoteTotalDetail.textContent = `${formatoMXN(precioAndamio)}/día × ${totalCantidad} andamio${totalCantidad > 1 ? 's' : ''} × ${dias} día${dias > 1 ? 's' : ''}`;
 
   if (accesorios.length) {
@@ -176,7 +178,8 @@ function calcularTotal() {
     quoteTotalAccesorios.hidden = true;
   }
 
-  // Toluca o Ensenada (y sus zonas conurbadas): traslado, armado, desmontaje y recolección sin costo
+  // Toluca o Ensenada (y sus alrededores cercanos): traslado, armado, desmontaje y recolección sin costo.
+  // Fuera de esas zonas (p. ej. Valle de Guadalupe) se cotiza el costo logístico.
   const dentroDeZona = !!(zonaCoords && zonaEntregaGratis(zonaCoords.lat, zonaCoords.lon));
 
   if (dentroDeZona) {
@@ -191,7 +194,7 @@ function calcularTotal() {
   }
 
   quoteTotalBox.hidden = false;
-  return total;
+  return importe;
 }
 
 form.dias.addEventListener('input', calcularTotal);
@@ -252,7 +255,7 @@ zonaInput.addEventListener('input', () => {
 
     // Soft bias toward the zone being typed (viewbox) without excluding matches elsewhere (bounded=0):
     // Ensenada, B.C. si el texto la menciona; Estado de México + CDMX en los demás casos.
-    const viewbox = /ensenada|sauzal|valle verde|valle dorado|chapultepec|baja california|maneadero|\bb\.?\s?c\.?\b/i.test(normalizarTexto(query))
+    const viewbox = /ensenada|sauzal|valle verde|valle dorado|valle de guadalupe|chapultepec|baja california|maneadero|\bb\.?\s?c\.?\b/i.test(normalizarTexto(query))
       ? '-117.20,32.30,-115.90,31.50'
       : '-100.60,20.29,-98.85,18.35';
     const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=mx&limit=5&addressdetails=0&accept-language=es&viewbox=${viewbox}&bounded=0&q=${encodeURIComponent(query)}`;
@@ -298,7 +301,7 @@ form.addEventListener('submit', (e) => {
     return;
   }
 
-  const total = calcularTotal();
+  const importe = calcularTotal();
   const accesorios = getSeleccionAccesorios();
 
   const lines = ['Hola, quiero cotizar una renta de andamios:'];
@@ -306,8 +309,10 @@ form.addEventListener('submit', (e) => {
   accesorios.forEach(item => lines.push(`• ${item.tipo}: ${item.cantidad}`));
   if (dias) lines.push(`• Días de renta: ${dias}`);
   if (zona) lines.push(`• Dirección: ${zona}`);
-  if (total) {
-    lines.push(`• Total estimado: ${formatoMXN(total)}`);
+  if (importe) {
+    lines.push(`• Subtotal: ${formatoCentavos(importe.subtotal)}`);
+    lines.push(`• IVA (${IVA_PCT}%): ${formatoCentavos(importe.iva)}`);
+    lines.push(`• Total estimado con IVA: ${formatoCentavos(importe.total)}`);
     lines.push(`• ${quoteTotalDelivery.textContent}`);
   }
   lines.push(`• Nombre: ${nombre}`);
