@@ -29,6 +29,8 @@
     { nombre: 'Toluca', lat: TOLUCA_LAT, lon: TOLUCA_LON, radioKm: RADIO_ENTREGA_GRATIS_KM },
     { nombre: 'Ensenada', lat: 31.8667, lon: -116.5963, radioKm: 15 },
   ];
+  // IVA que se suma a las tarifas. mcp.php usa el mismo valor en IVA_PCT.
+  const IVA_PCT = 16;
   const FEEDBACK_MAX_RATING = 5;
 
   // Precio por andamio/día según la duración de la renta y la cantidad total de
@@ -57,6 +59,16 @@
 
   function formatoMXN(n) {
     return n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
+  }
+
+  function formatoCentavos(n) {
+    return n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // Desglose de un importe sin IVA: subtotal, IVA y total, redondeados a centavos.
+  function desgloseIVA(subtotal) {
+    const iva = Math.round(subtotal * IVA_PCT) / 100;
+    return { subtotal, iva, total: Math.round((subtotal + iva) * 100) / 100 };
   }
 
   // Normaliza un teléfono mexicano capturado en el formulario (con espacios,
@@ -99,11 +111,14 @@
     TOLUCA_LON,
     RADIO_ENTREGA_GRATIS_KM,
     ZONAS_ENTREGA_GRATIS,
+    IVA_PCT,
     FEEDBACK_MAX_RATING,
     precioAndamioPorDia,
     distanciaKm,
     zonaEntregaGratis,
     formatoMXN,
+    formatoCentavos,
+    desgloseIVA,
     normalizarTelefonoE164,
     validateFeedback,
     buildFeedbackMessage,

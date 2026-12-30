@@ -18,6 +18,9 @@ const COLONIAS_ENSENADA = ['valle verde', 'valle dorado', 'chapultepec'];
 // Mínimo de días por zona, como ZONAS_MINIMO_EXTENDIDO en script.js.
 const ZONAS_MINIMO = ['valle de bravo' => 7, 'ixtapan de la sal' => 7];
 
+// IVA que se suma a las tarifas; igual que IVA_PCT en logic.js.
+const IVA_PCT = 16;
+
 class ErrorDeUso extends Exception {}
 
 function normalizar(string $s): string {
@@ -88,7 +91,7 @@ function textoZona(array $a): string {
 }
 
 function pesos(float $n): string {
-    return '$' . number_format($n, 0) . ' MXN';
+    return '$' . number_format($n, 2) . ' MXN';
 }
 
 function estimar(array $a): array {
@@ -104,7 +107,7 @@ function estimar(array $a): array {
     $tabla = tarifas();
     $fila = $tabla[min($cantidad, count($tabla)) - 1];
     $porDia = $fila[min($dias, count($fila)) - 1];
-    $total = $porDia * $cantidad * $dias;
+    $subtotal = $porDia * $cantidad * $dias;
 
     $lineas = ['Hola, quiero cotizar una renta de andamios:'];
     if ($plegables) $lineas[] = "• Andamio Plegable: {$plegables}";
@@ -118,14 +121,19 @@ function estimar(array $a): array {
         $nombre = is_array($item) ? ($item['nombre'] ?? null) : null;
         if (!is_string($nombre) || !isset($precios[$nombre])) throw new ErrorDeUso('Accesorio no válido. Opciones: ' . implode(', ', array_keys($precios)) . '.');
         $n = entero($item, 'cantidad', 1, 100);
-        $subtotal = $precios[$nombre] * $n * $dias;
-        $total += $subtotal;
-        $accesorios[] = ['nombre' => $nombre, 'cantidad' => $n, 'precio_por_dia' => $precios[$nombre], 'subtotal' => $subtotal];
+        $importe = $precios[$nombre] * $n * $dias;
+        $subtotal += $importe;
+        $accesorios[] = ['nombre' => $nombre, 'cantidad' => $n, 'precio_por_dia' => $precios[$nombre], 'subtotal' => $importe];
         $lineas[] = "• {$nombre}: {$n}";
     }
 
-    array_push($lineas, "• Días de renta: {$dias}", "• Dirección: {$zona}", '• Total estimado: ' . pesos((float) $total), '• Origen: Asistente de IA');
+    $iva = round($subtotal * IVA_PCT / 100, 2);
+    $total = round($subtotal + $iva, 2);
+    array_push($lineas, "• Días de renta: {$dias}", "• Dirección: {$zona}", '• Subtotal: ' . pesos((float) $subtotal), '• IVA (' . IVA_PCT . '%): ' . pesos($iva), '• Total estimado con IVA: ' . pesos($total), '• Origen: Asistente de IA');
     return [
+        'subtotal' => $subtotal,
+        'iva' => $iva,
+        'iva_porcentaje' => IVA_PCT,
         'total_estimado' => $total,
         'moneda' => 'MXN',
         'precio_por_andamio_por_dia' => $porDia,
@@ -133,7 +141,7 @@ function estimar(array $a): array {
         'dias' => $dias,
         'accesorios' => $accesorios,
         'entrega' => $cob,
-        'nota' => 'Estimado sin IVA y sin costo de transporte, si aplica. Andamios Rosas confirma el precio final y la disponibilidad.',
+        'nota' => 'total_estimado incluye IVA. Los precios por día y los subtotales van sin IVA. No incluye el transporte, si aplica. Andamios Rosas confirma el precio final y la disponibilidad.',
         'enlace_whatsapp' => 'https://wa.me/' . WHATSAPP . '?text=' . rawurlencode(implode("\n", $lineas)),
     ];
 }

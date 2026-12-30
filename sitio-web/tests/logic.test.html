@@ -102,6 +102,11 @@
     fila.every((p, j) => (j === 0 || p <= fila[j - 1]) && (i === 0 || p <= AR.TARIFAS_ANDAMIO[i - 1][j])));
   assertTrue(noSube, 'TARIFAS_ANDAMIO nunca sube al aumentar días ni cantidad de andamios');
 
+  // desgloseIVA
+  assertEqual(AR.desgloseIVA(2205).iva, 352.8, 'desgloseIVA: IVA de $2,205');
+  assertEqual(AR.desgloseIVA(2205).total, 2557.8, 'desgloseIVA: total de $2,205 con IVA');
+  assertEqual(AR.formatoCentavos(2557.8).replace(/\s/g, ''), '$2,557.80', 'formatoCentavos muestra dos decimales');
+
   // normalizarTelefonoE164
   assertEqual(AR.normalizarTelefonoE164('722 000 0000'), '+527220000000', 'normalizarTelefonoE164 formats a 10-digit local number to E.164');
   assertEqual(AR.normalizarTelefonoE164('(722) 000-0000'), '+527220000000', 'normalizarTelefonoE164 strips punctuation from a local number');

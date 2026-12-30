@@ -6,7 +6,7 @@ Estas son las condiciones generales de la renta de andamios y accesorios con And
 
 ## Cotizaciones y precios
 
-- El total que muestra el cotizador es un estimado. El precio final, la disponibilidad y el costo de traslado, si aplica, se confirman antes de contratar.
+- El total que muestra el cotizador es un estimado con IVA incluido. El precio final, la disponibilidad y el costo de traslado, si aplica, se confirman antes de contratar.
 - Pedir una cotización no te compromete a rentar.
 
 ## Duración de la renta

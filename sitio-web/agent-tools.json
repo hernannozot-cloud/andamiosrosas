@@ -24,7 +24,7 @@
     {
       "name": "estimar_renta",
       "title": "Estimar renta",
-      "description": "Calcula el costo estimado en pesos mexicanos (MXN) de rentar andamios y accesorios, y devuelve un enlace de WhatsApp con la solicitud ya escrita. No envía nada ni reserva equipo: la persona decide si abre el enlace y manda el mensaje.",
+      "description": "Calcula el costo estimado en pesos mexicanos (MXN) de rentar andamios y accesorios, con subtotal, IVA y total, y devuelve un enlace de WhatsApp con la solicitud ya escrita. No envía nada ni reserva equipo: la persona decide si abre el enlace y manda el mensaje.",
       "inputSchema": {
         "type": "object",
         "properties": {

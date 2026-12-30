@@ -38,7 +38,7 @@ document.querySelectorAll('a[href*="wa.me/"]').forEach(a => {
     a.href = u.toString();
   } catch (e) {}
 });
-const { zonaEntregaGratis, precioAndamioPorDia, formatoMXN, normalizarTelefonoE164 } = AR;
+const { zonaEntregaGratis, precioAndamioPorDia, formatoMXN, formatoCentavos, desgloseIVA, IVA_PCT, normalizarTelefonoE164 } = AR;
 
 // Zonas mas alejadas: por costo/logistica de entrega se maneja un minimo de
 // dias de renta mas alto que el general (DIAS_MINIMOS).
@@ -106,6 +106,7 @@ const toast = document.getElementById('toast');
 const quoteTotalBox = document.getElementById('quoteTotal');
 const quoteTotalAmount = document.getElementById('quoteTotalAmount');
 const quoteTotalDetail = document.getElementById('quoteTotalDetail');
+const quoteTotalIva = document.getElementById('quoteTotalIva');
 const quoteTotalDelivery = document.getElementById('quoteTotalDelivery');
 const quoteTotalAccesorios = document.getElementById('quoteTotalAccesorios');
 const qtyInputs = [...document.querySelectorAll('.andamio-qty')];
@@ -163,9 +164,10 @@ function calcularTotal() {
   const precioAndamio = precioAndamioPorDia(dias, totalCantidad);
   const totalAndamios = precioAndamio * totalCantidad * dias;
   const totalAccesorios = accesorios.reduce((sum, a) => sum + a.precio * a.cantidad * dias, 0);
-  const total = totalAndamios + totalAccesorios;
+  const importe = desgloseIVA(totalAndamios + totalAccesorios);
 
-  quoteTotalAmount.textContent = formatoMXN(total);
+  quoteTotalAmount.textContent = formatoCentavos(importe.total);
+  quoteTotalIva.textContent = `Subtotal ${formatoCentavos(importe.subtotal)} + IVA (${IVA_PCT}%) ${formatoCentavos(importe.iva)}`;
   quoteTotalDetail.textContent = `${formatoMXN(precioAndamio)}/día × ${totalCantidad} andamio${totalCantidad > 1 ? 's' : ''} × ${dias} día${dias > 1 ? 's' : ''}`;
 
   if (accesorios.length) {
@@ -192,7 +194,7 @@ function calcularTotal() {
   }
 
   quoteTotalBox.hidden = false;
-  return total;
+  return importe;
 }
 
 form.dias.addEventListener('input', calcularTotal);
@@ -299,7 +301,7 @@ form.addEventListener('submit', (e) => {
     return;
   }
 
-  const total = calcularTotal();
+  const importe = calcularTotal();
   const accesorios = getSeleccionAccesorios();
 
   const lines = ['Hola, quiero cotizar una renta de andamios:'];
@@ -307,8 +309,10 @@ form.addEventListener('submit', (e) => {
   accesorios.forEach(item => lines.push(`• ${item.tipo}: ${item.cantidad}`));
   if (dias) lines.push(`• Días de renta: ${dias}`);
   if (zona) lines.push(`• Dirección: ${zona}`);
-  if (total) {
-    lines.push(`• Total estimado: ${formatoMXN(total)}`);
+  if (importe) {
+    lines.push(`• Subtotal: ${formatoCentavos(importe.subtotal)}`);
+    lines.push(`• IVA (${IVA_PCT}%): ${formatoCentavos(importe.iva)}`);
+    lines.push(`• Total estimado con IVA: ${formatoCentavos(importe.total)}`);
     lines.push(`• ${quoteTotalDelivery.textContent}`);
   }
   lines.push(`• Nombre: ${nombre}`);
