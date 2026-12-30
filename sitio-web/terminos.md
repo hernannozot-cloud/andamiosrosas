@@ -27,7 +27,8 @@ Estas son las condiciones generales de la renta de andamios y accesorios con And
 - Todo el personal que trabaje sobre el andamio debe conocer y seguir las reglas de seguridad para trabajos en altura (NOM-009-STPS).
 - No se puede soldar, cortar, perforar ni modificar el equipo.
 - No se puede combinar ni apilar con andamios de otras marcas o proveedores.
-- No se puede mover del lugar donde se instaló. Si necesitas trasladarlo a más de 500 metros, avísanos: el apoyo para moverlo puede tener costo.
+- No se puede mover del lugar donde se instaló, salvo que lo rentes con llantas. En ese caso puedes moverlo dentro de la misma obra o local, sobre piso firme y nivelado, sin personas, herramienta ni material encima. Pon el freno a las 4 llantas antes de subir.
+- Si necesitas trasladarlo a más de 500 metros, avísanos: el apoyo para moverlo puede tener costo.
 - No se puede prestar ni subarrendar sin autorización por escrito.
 
 ## Daños y responsabilidad
